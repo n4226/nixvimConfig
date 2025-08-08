@@ -76,6 +76,11 @@
 
     # configure swift file tabs
     files = {
+      "after/ftplugin/objcpp.lua" = {
+        localOpts = {
+          commentstrings = "// %s";
+        };
+      };
       "after/ftplugin/swift.lua" = {
         localOpts = {
           #indenting
