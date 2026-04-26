@@ -42,11 +42,11 @@
       vim-be-good
       (pkgs.vimUtils.buildVimPlugin {
         pname = "ouroboros.nvim";
-        version = "master";
+        version = "f528c0baf0b872b37036c166a144abcfc4752ec9";
         src = pkgs.fetchFromGitHub {
           owner = "jakemason";
           repo = "ouroboros.nvim";
-          rev = "master";
+          rev = "f528c0baf0b872b37036c166a144abcfc4752ec9";
           sha256 = "sha256-PEyXMsCkK9yR39iU5h6rSjXJFUTCB8R4hzWQX25H3h0";
         };
       })
