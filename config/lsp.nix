@@ -304,36 +304,10 @@
         highlight.enable = true;
         indent.enable = true;
         autopairs.enable = true;
-
-        ensure_installed = [
-          "bash"
-          "c"
-          "cpp"
-          "swift"
-          "html"
-          "css"
-          "javascript"
-          "jsdoc"
-          "json"
-          "lua"
-          "luadoc"
-          "luap"
-          "nix"
-          "rust"
-          "java"
-          "markdown"
-          "markdown_inline"
-          "python"
-          "query"
-          "regex"
-          "tsx"
-          "typescript"
-          "vim"
-          "vimdoc"
-          "toml"
-          "yaml"
-        ];
-
+        # Grammars are provided by nix via `nixGrammars = true` above.
+        # Do NOT set `ensure_installed` here — it forces nvim-treesitter to
+        # re-install parsers into ~/.local/share/nvim/site/parser/, which
+        # fails on machines where that dir doesn't exist.
       };
     };
     treesitter-context = {
