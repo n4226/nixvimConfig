@@ -8,6 +8,20 @@
 
 From this checkout, run `nix run . -- MANUAL.md` or open it with `:edit MANUAL.md`. Use these shortcuts in Normal mode.
 
+### Reading Markdown
+
+| Keys | Action |
+| --- | --- |
+| `Space mr` | In a Markdown buffer, press Space, then m, then r in Normal mode to switch all Markdown files between rendered and raw views. |
+
+**Rendered** is the default each time Neovim starts. Headings, links and tables stay formatted on the cursor line, even when typing or selecting text. Long lines wrap at word boundaries. Very wide tables can still wrap in a narrow tmux pane.
+
+**Raw** restores the usual syntax highlighting, wrapping and concealment (`conceallevel=2`). Move onto a line to see the markup there. This is useful for editing a link destination or a table separator. Press `Space mr` again to resume rendering.
+
+The choice applies to open notes and files you open later in this session. Switching views leaves the Markdown text untouched. [Link navigation](#following-links-and-finding-sections) works in both views.
+
+[Obsidian support](config/obsidian.nix) remains optional and disabled. If you enable it for your vault, leave its `ui.enable` off so only [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) decorates notes.
+
 ### Following links and finding sections
 
 | Keys | Action |
@@ -70,7 +84,7 @@ Check the definition and use before saving with `:w`. All these steps work with 
 
 | Task | Where to look |
 | --- | --- |
-| Follow links, jump back or find a heading | [Navigation](#navigation) · [Reading Markdown](#following-links-and-finding-sections) |
+| Follow links, jump back or find a heading | [Navigation](#navigation) · [Reading Markdown](#reading-markdown) |
 | Predict code, accept part of a suggestion, propose a name | [Automatic suggestions](#automatic-inline-completion) · [Codex and Claude](#codex-and-claude) · [tmux](#tmux-handoff) |
 | Choose a completion or advance a snippet | [Tab priority](#tab-priority) · [Completion keys](#completion-keys) |
 | Jump, inspect types, rename, fix or format | [Language tools](#language-tools) · [Python](#python) · [Swift](#swift) · [Swift snippets](#swift-snippets) |
@@ -458,7 +472,7 @@ For example, compare `:verbose nmap <C-p>` in a Python file and an Oil buffer.
 | Change | Edit |
 | --- | --- |
 | Package variants, platforms and flake inputs | [flake.nix](flake.nix) · [flake.lock](flake.lock) |
-| Markdown link navigation | [markdown.lua](config/markdown.lua) |
+| Markdown rendering and link navigation | [default.nix](config/default.nix) · [markdown.lua](config/markdown.lua) |
 | Core options, theme, Oil, movement, tabs, terminal Esc | [default.nix](config/default.nix) |
 | Menu, signature help, completion priority and snippet loading | [completion.nix](config/completion.nix) · [Swift snippets](config/snippets/swift.snippets) |
 | Servers, diagnostics, Tree-sitter and formatting | [lsp.nix](config/lsp.nix) |
@@ -482,7 +496,7 @@ uv run --with pynvim python tests/editor.py ./result/bin/nvim --swift
 ```
 
 Omit `--swift` on hosts without a Swift toolchain. The [editor test](tests/editor.py) creates temporary files, uses real language servers and simulates CLI responses.
-The [test server](tests/fake_codex.py) exercises the stdio protocol, cancellation, automatic predictions, login checks and diff review. Tests also cover completion, Tab, diagnostics, import sorting, formatting, stale results and rename confirmation. It does not test authenticated model quality.
+The [test server](tests/fake_codex.py) exercises the stdio protocol, cancellation, automatic predictions, login checks and diff review. The editor tests check table alignment in Normal, Insert and Visual modes, toggling across notes, Markdown navigation, completion, Tab, diagnostics, import sorting, formatting, stale results and rename confirmation. It does not test authenticated model quality.
 
 For a live provider check, use a disposable example containing no sensitive code.
 Try the [Codex exercise](#automatic-inline-completion) or the [Copilot exercise](#github-copilot) in both Python and Swift. Verify partial acceptance and dismissal, then switch to a Markdown buffer and check `:Copilot status`.

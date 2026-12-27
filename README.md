@@ -8,6 +8,7 @@
 
 | Keys | Action |
 | --- | --- |
+| `Space mr` | [Toggle Markdown rendering](MANUAL.md#reading-markdown) for this session. |
 | `gf` / `gb` | [Follow a Markdown link](MANUAL.md#following-links-and-finding-sections) from its label / jump back. |
 | `Cmd-j` / `Cmd-k` or `Alt-j` / `Alt-k` | Scroll half a page down / up and recenter. |
 | `-` | Open the parent directory in Oil. Press `Enter` to open an entry or `Space qq` to close Oil. |

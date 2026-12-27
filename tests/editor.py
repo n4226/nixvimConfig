@@ -90,6 +90,54 @@ def navigation_checks(repo):
     wait_for(lambda: n.current.line == "# Nixvim manual")
 
 
+def markdown_checks():
+    # Read real screen cells, including the cursor row and virtual table padding.
+    def table_aligned():
+        return n.exec_lua("""
+            vim.cmd("redraw!")
+            local columns = {}
+            for row = 1, vim.o.lines do
+              local borders = {}
+              for col = 1, vim.o.columns do
+                if vim.fn.screenstring(row, col) == "│" then
+                  table.insert(borders, col)
+                end
+              end
+              if #borders == 3 then table.insert(columns, borders) end
+            end
+            return #columns == 3 and vim.deep_equal(columns[1], columns[2])
+              and vim.deep_equal(columns[2], columns[3])
+        """)
+
+    def raw():
+        return n.eval("[&l:conceallevel, &l:concealcursor, &l:linebreak]") == [2, "", 0]
+
+    lines = ["| A | B |", "| --- | --- |", "| `x` | yes |", "| longer | no |"]
+    open_file("table.md", lines, set())
+    n.input("3G")
+    wait_for(lambda: n.current.window.cursor[0] == 3 and table_aligned())
+    for keys, mode in [("i", "i"), ("<Esc>V", "V"), ("<Esc>", "n")]:
+        n.input(keys)
+        wait_for(lambda: n.eval("mode()") == mode and table_aligned())
+        assert mode.lower() in n.eval("&l:concealcursor")
+
+    open_file("another.md", ["# Another note"], set())
+    wait_for(lambda: n.eval("&l:conceallevel") == 3)
+    n.input(" mr")
+    wait_for(raw)
+    open_file("new.md", ["# New note"], set())
+    assert raw()
+    n.command("buffer table.md")
+    wait_for(raw)
+    assert not table_aligned()
+    assert n.current.buffer[:] == lines and not n.eval("&modified")
+    n.input(" mr")
+    wait_for(table_aligned)
+    assert n.current.buffer[:] == lines and not n.eval("&modified")
+    open_file("plain.txt", ["plain"], set())
+    assert not n.funcs.maparg(" mr", "n") and raw()
+
+
 def python_checks():
     Path("pyproject.toml").touch()
     open_file(
@@ -303,6 +351,7 @@ if __name__ == "__main__":
         n = pynvim.attach("child", argv=[editor, "--embed", "--headless", "-i", "NONE"])
         try:
             navigation_checks(repo)
+            markdown_checks()
             python_checks()
             agent_checks()
             prediction_checks()

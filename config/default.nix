@@ -24,6 +24,39 @@
       lualine.enable = true;
       web-devicons.enable = true;
 
+      render-markdown = {
+        enable = true;
+        settings = {
+          # Keep the cursor line rendered, including while typing or selecting.
+          render_modes = true;
+          # The pinned debounce can drop a toggle right after opening a note.
+          debounce = 0;
+          anti_conceal.enabled = false;
+          # The pinned renderer skips hidden buffers on toggle and ignores
+          # its own BufWinEnter handler while disabled. Clear stale decorations
+          # when a previously rendered note returns to a window.
+          on.attach.__raw = ''
+            function(buf)
+              vim.api.nvim_create_autocmd({ "BufWinEnter", "WinEnter" }, {
+                buffer = buf,
+                callback = function(event)
+                  if not require("render-markdown.state").enabled then
+                    require("render-markdown.core.ui").update(buf, vim.api.nvim_get_current_win(), event.event, false)
+                  end
+                end,
+              })
+            end
+          '';
+          win_options = {
+            concealcursor.rendered = "nvic";
+            linebreak = {
+              default.__raw = "vim.o.linebreak";
+              rendered = true;
+            };
+          };
+        };
+      };
+
       oil = {
         enable = true;
         settings = {

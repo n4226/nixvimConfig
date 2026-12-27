@@ -43,4 +43,8 @@ local function follow()
 end
 
 vim.keymap.set("n", "gf", follow, { buffer = true, desc = "Follow Markdown link or file" })
-vim.b.undo_ftplugin = (vim.b.undo_ftplugin or "") .. "|silent! nunmap <buffer> gf"
+vim.keymap.set("n", "<leader>mr", "<Cmd>RenderMarkdown toggle<CR>", {
+  buffer = true, desc = "Toggle Markdown rendering for this session",
+})
+vim.b.undo_ftplugin = (vim.b.undo_ftplugin or "")
+  .. "|silent! nunmap <buffer> gf|silent! nunmap <buffer> <leader>mr"
