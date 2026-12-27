@@ -5,6 +5,8 @@
     ./telescope.nix
     ./git.nix
     ./lsp.nix
+    ./completion.nix
+    ./agent.nix
     ./split_cmds.nix
     ./spellcheck.nix
     ./obsidian.nix
@@ -16,7 +18,7 @@
   config = {
     #colorschemes.gruvbox.enable = true;
     colorschemes.tokyonight.enable = true;
-    colorschemes.tokyonight.transparent = true;
+    colorschemes.tokyonight.settings.transparent = true;
 
     plugins = {
       lualine.enable = true;
