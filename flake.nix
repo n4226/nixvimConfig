@@ -39,6 +39,7 @@
           };
 
           packages = {
+            copilot = nvim.extend ./config/copilot.nix;
             # Lets you run `nix run .` to start nixvim
             default = nvim.overrideAttrs(oldAttrs: {
 		meta = oldAttrs.meta or {} // {

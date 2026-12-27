@@ -1,30 +1,55 @@
-# Michael's Nixvim template
+# Michael's Nixvim config
 
-This is my nixvim config
-
-# Config Basics
+**[Open the manual](MANUAL.md)** · [Keybindings](MANUAL.md#keybindings) · [Python](MANUAL.md#python) · [Swift](MANUAL.md#swift) · [AI and tmux](MANUAL.md#ai-and-tmux) · [Checks](MANUAL.md#checks)
 
 ## Navigation
 
-`CMD-j` and `CMD-k` to jump half a page and recenter
+`Space` is the leader. In Normal mode, press the keys in sequence. For example, `Space sh` means Space, then s, then h.
 
-`-` to use oil to navigate files
+| Keys | Action |
+| --- | --- |
+| `Space mr` | [Toggle Markdown rendering](MANUAL.md#reading-markdown) for this session. |
+| `gf` / `gb` | [Follow a Markdown link](MANUAL.md#following-links-and-finding-sections) from its label / jump back. |
+| `Cmd-j` / `Cmd-k` or `Alt-j` / `Alt-k` | Scroll half a page down / up and recenter. |
+| `-` | Open the parent directory in Oil. Press `Enter` to open an entry or `Space qq` to close Oil. |
+| `Space Space` / `Space /` | Find files / search file contents. |
+| `Space b` / `_` | List open buffers / switch to the previous buffer. |
+| `gd` / `gr` / `gb` | Go to a definition / find references / jump back. |
+| `Space sh` / `Space sv` | Split horizontally / vertically. |
+| `Alt-Shift-h/j/k/l` | Move left / down / up / right between splits. |
+| `Alt-Shift-p` | Toggle zoom for the current split. |
+| `Alt-o` | Switch between a C or C++ header and its implementation. |
+| `Esc` in Terminal mode | Return to Normal mode while keeping the shell running. |
 
-`ALT--` (ALT and -) to go to last file opened
-`gb` = go back
+On macOS, using `Alt--` for the previous buffer, `Cmd-Shift-h/j/k/l` for splits or `Cmd-o` for header switching requires terminal or tmux remaps. See [movement](MANUAL.md#movement-and-editing) and [split controls](MANUAL.md#splits-and-terminal) for alternatives.
 
-`<leader>sh` split horizontal
-`<leader>sv` split vertical
+## Try Codex predictions
 
-`CMD + shift + jkl` to move across splits
+Install the [Codex CLI](https://developers.openai.com/codex/cli/), run `codex login` and sign in with ChatGPT. From a trusted project, run the branch with both switches to opt into automatic requests.
 
-`ESC` to leave terminal mode
-
-
-CMD-o to switch between header and impl files
-
-# Other 
-to test config changes:
+```sh
+NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run github:n4226/nixvimConfig/autocomplete -- .
 ```
-nix run
-```
+
+Pause while typing Python or Swift for an inline prediction. **Tab** accepts and **Ctrl-e** dismisses.
+Leave Insert mode after an edit to get a [related change](MANUAL.md#reviewing-edits).
+Use **Tab** to jump to a different line, then **Tab** again to apply. **Space ax** rejects.
+Select code and press **Space ae** to rewrite it, or **Space af** to propose a diagnostic fix.
+Keep the full agent in tmux and press **Space cy** to [copy a file reference](MANUAL.md#tmux-handoff).
+
+Automatic predictions send nearby code and count towards Codex usage. They are experimental.
+Run `:CodexStatus` for timings or `:CodexAuto off` to stop. Read [what leaves the editor](MANUAL.md#what-leaves-the-editor).
+
+## Launch options
+
+From this config checkout, choose one of the following.
+
+| Run | Behavior |
+| --- | --- |
+| `nix run . -- .` | Local language servers, snippets, paths and buffer words. No AI account required. |
+| `NVIM_AGENT=codex nix run . -- .` | Explicit Codex requests. Use `:CodexAuto on` to enable automatic predictions for this session. |
+| `NVIM_AGENT=claude nix run . -- .` | Explicit Claude Code requests. |
+| `nix run .#copilot -- .` | Automatic GitHub Copilot suggestions. Run `:Copilot setup` once. |
+
+Both packages support [manual requests](MANUAL.md#codex-and-claude). Only the default package supports automatic Codex requests.
+Use **Space sk** to look up shortcuts. See the [maintenance checklist](MANUAL.md#updating-this-manual) when changing the config.

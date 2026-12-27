@@ -15,7 +15,8 @@
           path = "~/vault/personal";
         }];
         ui = {
-          enable = true;
+          # Leave display to render-markdown, even when vault support is enabled.
+          enable = false;
           update_debounce = 200;
           max_file_length = 5000;
 

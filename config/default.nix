@@ -5,6 +5,8 @@
     ./telescope.nix
     ./git.nix
     ./lsp.nix
+    ./completion.nix
+    ./agent.nix
     ./split_cmds.nix
     ./spellcheck.nix
     ./obsidian.nix
@@ -16,11 +18,33 @@
   config = {
     #colorschemes.gruvbox.enable = true;
     colorschemes.tokyonight.enable = true;
-    colorschemes.tokyonight.transparent = true;
+    colorschemes.tokyonight.settings.transparent = true;
 
     plugins = {
       lualine.enable = true;
       web-devicons.enable = true;
+
+      render-markdown = {
+        enable = true;
+        # Keep toggles reliable across hidden notes and bound table padding
+        # to the pane width. Recheck these fixes when updating nixpkgs.
+        package = pkgs.vimPlugins.render-markdown-nvim.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./render-markdown.patch ];
+        });
+        settings = {
+          # Keep the cursor line rendered, including while typing or selecting.
+          render_modes = true;
+          anti_conceal.enabled = false;
+          sign.enabled = false;
+          win_options = {
+            concealcursor.rendered = "nvic";
+            linebreak = {
+              default.__raw = "vim.o.linebreak";
+              rendered = true;
+            };
+          };
+        };
+      };
 
       oil = {
         enable = true;
@@ -73,6 +97,8 @@
       conceallevel = 2;
     };
     vimAlias = true;
+
+    extraFiles."after/ftplugin/markdown.lua".source = ./markdown.lua;
 
     # configure swift file tabs
     files = {
@@ -255,18 +281,6 @@
         key = "<leader>tp";
         action = "<CMD>tabprevious<CR>";
         options.desc = "Go to the previous tab";
-      }
-
-      # obsidian
-      {
-        mode = "n"; # normal mode
-        key = "gf";
-        action = "require('obsidian').util.gf_passthrough()";
-        options = {
-          noremap = false;
-          expr = true;
-          buffer = true;
-        };
       }
     ];
 
