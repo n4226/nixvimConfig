@@ -1,12 +1,46 @@
 {
   extraFiles."lua/inline_agent.lua".source = ./inline_agent.lua;
 
+  extraFiles."lua/inline_edit.lua".source = ./inline_edit.lua;
+  extraFiles."lua/codex_inline.lua".source = ./codex_inline.lua;
+  extraConfigLuaPost = "require('inline_agent')";
+
   keymaps = [
     {
       mode = "n";
       key = "<leader>ar";
-      action = "<cmd>lua require('inline_agent').request(true)<cr>";
+      action = "<cmd>lua require('inline_agent').request('rename')<cr>";
       options.desc = "Suggest a name and confirm LSP rename";
+    }
+    {
+      mode = "x";
+      key = "<leader>ae";
+      action = "<cmd>lua require('inline_agent').rewrite()<cr>";
+      options.desc = "Rewrite selection with review";
+    }
+    {
+      mode = "n";
+      key = "<leader>af";
+      action = "<cmd>lua require('inline_agent').fix()<cr>";
+      options.desc = "Propose a fix for the current diagnostic";
+    }
+    {
+      mode = "n";
+      key = "<leader>an";
+      action = "<cmd>lua require('inline_agent').request('next')<cr>";
+      options.desc = "Predict the next nearby edit";
+    }
+    {
+      mode = "n";
+      key = "<leader>aa";
+      action = "<cmd>lua require('inline_agent').accept()<cr>";
+      options.desc = "Jump to or apply a suggested edit";
+    }
+    {
+      mode = "n";
+      key = "<leader>ax";
+      action = "<cmd>lua require('inline_agent').cancel()<cr>";
+      options.desc = "Cancel or dismiss an inline edit";
     }
     {
       # Share a location without sending keys to another pane.

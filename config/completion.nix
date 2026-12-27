@@ -32,7 +32,7 @@
       ];
 
       mapping = {
-        "<C-x><C-a>" = ''cmp.mapping(function() require("inline_agent").request(false) end)'';
+        "<C-x><C-a>" = ''cmp.mapping(function() require("inline_agent").request("inline") end)'';
         "<Tab>" = ''
           cmp.mapping(function(fallback)
             local snip = require("luasnip")

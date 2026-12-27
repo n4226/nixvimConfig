@@ -1,5 +1,6 @@
 """Run against a built Nixvim with pynvim. No AI credentials or network required."""
 
+import json
 import os
 from pathlib import Path
 import sys
@@ -67,24 +68,37 @@ def python_checks():
     Path("pyproject.toml").touch()
     open_file(
         "demo.py",
-        ["import sys", "import os", "x: int='bad'", "title = 'hello'", "print(title)"],
+        ["import sys", "import json
+import os", "x: int='bad'", "title = 'hello'", "print(title)"],
         {"basedpyright", "ruff"},
     )
     wait_for(lambda: n.exec_lua("return #vim.diagnostic.get(0) >= 3"))
     n.input(" mp")
     wait_for(
-        lambda: n.current.buffer[0] == "import os"
+        lambda: n.current.buffer[0] == "import json
+import os"
         and 'x: int = "bad"' in n.current.buffer[:]
     )
     complete(".upp", "upper", "print(title.upper())", inside_call=True)
 
 
+def previews():
+    return n.exec_lua("""
+        return #vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace("inline_agent"), 0, -1, {})
+    """)
+
+
+def requests(method="turn/start"):
+    return Path("requests").read_text().splitlines().count(method)
+
+
 def agent_checks():
-    # Intercept only the two agent CLIs, leaving LSP processes untouched.
+    Path("response").write_text("42")
+    # Codex uses a real stdio subprocess. Intercept only Claude's vim.system call.
     n.exec_lua("""
         local system = vim.system
         vim.system = function(args, opts, done)
-          if args[1] ~= "codex" and args[1] ~= "claude" then return system(args, opts, done) end
+          if args[1] ~= "claude" then return system(args, opts, done) end
           assert(opts.stdin:find("<CURSOR>", 1, true))
           local text = opts.stdin:match("^Suggest") and "totalCount" or "42"
           vim.defer_fn(function() done({ code = 0, stdout = text }) end, 100)
@@ -104,20 +118,123 @@ def agent_checks():
     n.input("<Tab>")
     wait_for(lambda: n.current.line == "answer = 42")
     n.input("<C-x><C-a>")
+    wait_for(lambda: requests() == 2)
     n.input("0")
     wait_for(lambda: n.current.line == "answer = 420")
-    time.sleep(0.2)
+    wait_for(lambda: requests("turn/interrupt") >= 1)
     assert n.exec_lua("return not require('inline_agent').accept()")
     n.input("<Esc>")
     n.exec_lua("""
         vim.env.NVIM_AGENT = "claude"
+        local original = vim.ui.input
         vim.ui.input = function(opts, cb)
+          vim.ui.input = original
           assert(opts.default == "totalCount")
           cb(opts.default)
         end
     """)
     n.input("0 ar")
     wait_for(lambda: n.current.line == "totalCount = 420")
+
+
+def prediction_checks():
+    n.exec_lua("vim.env.NVIM_AGENT='codex'")
+    open_file("prediction.py", ["price = 4", "total = price", "print(price)"], {"basedpyright"})
+    response = Path("response")
+    response.write_text(json.dumps({"line": 3, "before": "print(price)", "after": "print(total)"}))
+    n.input("gg an")
+    wait_for(lambda: previews() == 2)
+    n.input("<Tab>")
+    wait_for(lambda: n.current.window.cursor[0] == 3)
+    assert n.current.line == "print(price)"
+    n.input("<Tab>")
+    wait_for(lambda: n.current.line == "print(total)" and not previews())
+    assert n.eval("maparg('<Tab>', 'n')") == ""
+    n.input("u")
+    wait_for(lambda: n.current.line == "print(price)")
+
+    # A hallucinated original must never produce an applicable edit.
+    response.write_text(json.dumps({"line": 3, "before": "bogus", "after": "wrong"}))
+    count = requests("thread/unsubscribe")
+    n.input(" an")
+    wait_for(lambda: requests("thread/unsubscribe") > count)
+    time.sleep(0.1)
+    assert not previews()
+
+    response.write_text("discounted")
+    n.input("gg0ve ae")
+    wait_for(lambda: n.eval("mode()") == "c")
+    n.input("make it clearer<CR>")
+    wait_for(lambda: previews() == 2)
+    assert n.current.line == "price = 4"
+    n.input(" ax")
+    wait_for(lambda: not previews())
+    assert n.current.line == "price = 4"
+    n.input("0ve ae")
+    wait_for(lambda: n.eval("mode()") == "c")
+    n.input("make it clearer<CR>")
+    wait_for(lambda: previews() == 2)
+    n.input(" aa")
+    wait_for(lambda: n.current.line == "discounted = 4")
+
+    n.exec_lua("""
+      vim.diagnostic.set(vim.api.nvim_create_namespace("test"), 0,
+        {{lnum=0, col=0, severity=1, message="Incorrect price"}})
+    """)
+    response.write_text("price = 5")
+    n.input(" af")
+    wait_for(lambda: previews() == 2)
+    assert n.current.line == "discounted = 4"
+    n.input("<Tab>")
+    wait_for(lambda: n.current.line == "price = 5")
+
+    before = requests()
+    n.input("Goquantity = ")
+    time.sleep(1)
+    assert requests() == before
+    response.write_text("42")
+    n.command("CodexAuto on")
+    n.input("1 + ")
+    wait_for(lambda: previews() == 1)
+    assert requests() == before + 1 and n.current.line == "quantity = 1 + "
+    n.input("<C-e>")
+    wait_for(lambda: not previews())
+    response.write_text(json.dumps({"line": 3, "before": "print(price)", "after": "print(total)"}))
+    n.input("2<Esc>")
+    wait_for(lambda: previews() == 2)
+    n.input(" ax")
+    wait_for(lambda: not previews())
+    # Cancel a pending predictive edit by switching away before the server replies.
+    count = requests()
+    n.input(" an")
+    wait_for(lambda: requests() == count + 1)
+    n.command("hide enew")
+    time.sleep(0.4)
+    n.command("buffer prediction.py")
+    assert not previews()
+    assert requests("initialize") == 1
+    assert "median" in n.exec_lua("return require('inline_agent').status()")
+    before = requests()
+    n.command("set ft=markdown")
+    n.input("A + ")
+    time.sleep(1)
+    assert requests() == before
+    n.input("<Esc>")
+    n.command("set ft=python")
+    n.exec_lua("vim.b.codex_disable = true")
+    n.input("A4 + ")
+    time.sleep(1)
+    assert requests() == before
+    n.input("<Esc>")
+    wait_for(lambda: n.eval("mode()") == "n")
+    n.exec_lua("vim.b.codex_disable = nil")
+    Path("api-key").touch()
+    n.input("A3 + ")
+    wait_for(lambda: "auto off" in n.exec_lua("return require('inline_agent').status()"))
+    assert requests() == before
+    n.input("<Esc>")
+    n.command("CodexAuto off")
+    Path("api-key").unlink()
 
 
 def swift_checks():
@@ -136,20 +253,33 @@ def swift_checks():
     n.input("example<Tab>x: Int<Tab>")
     wait_for(lambda: "func example(x: Int) async" in n.current.line)
     n.input("<Esc>")
+    open_file("price.swift", ["let price = 12"], {"sourcekit"})
+    Path("response").write_text("price * 2")
+    n.command("CodexAuto on")
+    n.input("Golet total = ")
+    wait_for(lambda: previews() == 1)
+    n.input("<Tab>")
+    wait_for(lambda: n.current.line == "let total = price * 2")
+    n.input("<Esc>")
+    n.command("CodexAuto off")
 
 
 if __name__ == "__main__":
     editor = str(Path(sys.argv[1]).resolve())
+    peer = Path(__file__).with_name("fake_codex.py").read_text()
     with tempfile.TemporaryDirectory() as root:
         os.chdir(root)
-        # Stand-ins satisfy executable() without depending on an installed agent.
-        for provider in ("codex", "claude"):
-            Path(provider).symlink_to(sys.executable)
+        os.environ.pop("NVIM_CODEX_AUTO", None)
+        os.environ["NVIM_TEST_DIR"] = root
+        Path("codex").write_text("#!" + sys.executable + "\n" + peer)
+        Path("codex").chmod(0o700)
+        Path("claude").symlink_to(sys.executable)
         os.environ["PATH"] = root + os.pathsep + os.environ["PATH"]
         n = pynvim.attach("child", argv=[editor, "--embed", "--headless", "-i", "NONE"])
         try:
             python_checks()
             agent_checks()
+            prediction_checks()
             if "--swift" in sys.argv:
                 swift_checks()
             assert not n.eval("v:errmsg"), (

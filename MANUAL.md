@@ -2,7 +2,7 @@
 
 [Project home](README.md) · [Start here](#start-here) · [Keybindings](#keybindings) · [Troubleshooting](#troubleshooting) · [Updating this manual](#updating-this-manual)
 
-**Want predictions as you type?** Start the [Copilot package](#automatic-inline-completion).
+**Want predictions as you type?** Try [Codex predictions](#automatic-inline-completion) with your ChatGPT login or [GitHub Copilot](#github-copilot).
 **Want a better name?** Use [Space ar](#codex-and-claude) to ask a model, or [Space cr](#language-tools) to supply the name yourself.
 **Want an agent to change several files?** Copy a [file and line range](#tmux-handoff) into its pane.
 
@@ -16,13 +16,14 @@ For the right project working directory, start in your project and use the absol
 | Goal | Command from this checkout | Credentials |
 | --- | --- | --- |
 | Local completion | `nix run . -- .` | None for completion |
-| Automatic AI suggestions | `nix run .#copilot -- .` | GitHub Copilot access and `:Copilot setup` |
+| Automatic Codex predictions | `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run . -- .` | Codex CLI signed in with ChatGPT |
+| Automatic Copilot suggestions | `nix run .#copilot -- .` | GitHub Copilot access and `:Copilot setup` |
 | Local completion plus explicit Codex requests | `NVIM_AGENT=codex nix run . -- .` | Signed-in Codex CLI on PATH |
 | Local completion plus explicit Claude requests | `NVIM_AGENT=claude nix run . -- .` | Signed-in Claude Code CLI on PATH |
 | Automatic suggestions plus explicit requests | `NVIM_AGENT=codex nix run .#copilot -- .` | Both providers. Substitute `claude` if preferred. |
 
 **Privacy.** The default package omits Copilot. Unset `NVIM_AGENT` to disable both CLI shortcuts.
-With Copilot enabled, the plugin can send code context while you type. CLI shortcuts send [nearby text](#what-leaves-the-editor) on request.
+Both automatic options can send [nearby text](#what-leaves-the-editor) while you type. Manual shortcuts send text on request.
 Choose the default package without an agent for files that must stay local. Signing into one provider does not grant access to another.
 
 **First minute.** Open a Python file. Type `city = "Boston"`, then start a new line with `city.upp`.
@@ -51,9 +52,51 @@ Check the definition and use before saving with `:w`. All these steps work with 
 
 ## AI and tmux
 
-Use one automatic provider for fast in-place predictions. Keep project planning, chat, cross-file edits and test runs in the separate agent pane. You can leave `NVIM_AGENT` unset and still use Copilot and the tmux shortcut.
+Use one automatic provider for in-place predictions. Keep project planning, chat, cross-file edits and test runs in the separate agent pane. You can leave `NVIM_AGENT` unset and still use Copilot and the tmux shortcut.
 
 ### Automatic inline completion
+
+For a Codex subscription, start with the default package. Install an up-to-date [Codex CLI](https://developers.openai.com/codex/cli/) with app-server support.
+Run `codex login`, choose **Sign in with ChatGPT** and check `codex login status` in the same shell. Open a trusted project and run the branch directly.
+
+```sh
+NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run github:n4226/nixvimConfig/autocomplete -- .
+```
+
+1. Open a named Python or Swift file. Type a partial expression such as `total = ` after defining `prices`. Pause for at least 700 ms. If the menu or a snippet is active, it takes priority. Use `Ctrl-x Ctrl-a` to request an explicit suggestion.
+2. Wait for faint text to appear. `Tab` inserts it. `Ctrl-e` cancels. The model may decline to suggest anything.
+3. After changing text, leave Insert mode and stay still for 1.1 seconds. Codex can propose **one related change** in the surrounding lines. For example, after calculating a total it might propose replacing `print(prices)` with `print(total)`. [Review the diff](#reviewing-edits) before applying.
+4. Keep typing or move to dismiss stale results. Unaccepted suggestions never write a file.
+
+| Command | Effect |
+| --- | --- |
+| `:CodexAuto on` | Enable automatic requests for this Neovim session. Requires `NVIM_AGENT=codex` and the default package. |
+| `:CodexAuto off` | Stop automatic requests, cancel the pending suggestion and close the server. An explicit request can restart it. |
+| `:CodexStatus` | Show auto state, pending work or failure, and last and median response times across up to 20 completed Codex requests. |
+| `:lua vim.b.codex_disable = true` | Skip future automatic requests in this buffer. Use `nil` to remove the override. Use `:CodexAuto off` to cancel work already in flight. |
+
+This is an experimental, prompt-based predictor. Automatic requests only run in editable, named Python and Swift buffers outside the Copilot variant.
+The editor skips binary buffers and filenames starting with `.env`. These checks cannot identify all sensitive content.
+There is a rolling limit of eight automatic attempts per minute across the editor. Canceled requests can still count toward your subscription allowance. Explicit requests bypass the local cap.
+
+**Measure on your own connection.** Trigger `Ctrl-x Ctrl-a` in a disposable file a few times. Wait for each reply before dismissing it. Compare the first and later readings in `:CodexStatus`. Timing starts when the request is dispatched, including cold startup when needed. It excludes the typing pause. If the delay is distracting, turn automatic predictions off and keep the explicit shortcuts.
+
+### Reviewing edits
+
+| Mode | Key | Action |
+| --- | --- | --- |
+| Normal | `Space an` | Ask for a related edit near the cursor now, even with automatic requests off. |
+| Visual | `Space ae` | Select characters or complete lines, describe the rewrite and press Enter. Block selections are unsupported. |
+| Normal | `Space af` | Ask for a fix to the highest-severity diagnostic starting on this line. |
+| Normal | `Tab` / `Space aa` | Jump to the first affected line if elsewhere. When already on that line, apply the change. |
+| Normal | `Space ax` | Cancel a request or discard the preview without editing. |
+
+Original lines are highlighted and proposed lines appear below with a **+** prefix. Normal-mode Tab is temporarily mapped only for a preview and only if free. Use `Space aa` if another mapping owns Tab.
+The editor discards a next-edit proposal if the original lines fail to match the buffer exactly. Moving away, editing the buffer or switching files invalidates the preview. Use `u` to undo an accepted change and `:w` to save it.
+
+For example, select `print(total)` with `V`, press `Space ae` and enter **Format as dollars with two decimal places**. Check the proposed line before pressing Tab. This uses the configured CLI, independently of any tmux session.
+
+### GitHub Copilot
 
 1. Start `nix run .#copilot -- .`. The package includes the pinned [copilot.vim](config/copilot.nix) plugin, its server and Node. No separate npm install is needed.
 2. Run `:Copilot setup` and complete the browser sign-in. Open a Python or Swift file and run `:Copilot status` **in that buffer**.
@@ -80,7 +123,7 @@ See `:help copilot` and the [pinned plugin manual](https://github.com/github/cop
 ### Codex and Claude
 
 `NVIM_AGENT` chooses **one CLI** for the following actions in either package. Install the CLI, sign in separately and start Neovim from a shell that can find it.
-The shortcut starts a new process for each request. It does not reuse a running tmux conversation or invoke a CLI on every pause.
+Codex keeps one [app server](https://developers.openai.com/codex/app-server/) running with a fresh ephemeral thread per request. It checks for ChatGPT authentication and declines API-key accounts. Claude starts a new process for each explicit request. Neither shares a conversation with tmux. Both support [reviewable edits](#reviewing-edits).
 
 | Mode | Key | What happens |
 | --- | --- | --- |
@@ -95,11 +138,10 @@ Review it before pressing `Enter`. The language server determines which referenc
 
 ### What leaves the editor
 
-[The CLI integration](config/inline_agent.lua) sends the filetype and a window of up to 20 lines above, the current line marked with `<CURSOR>` and 10 below. Rename also includes the word under the cursor. This can include unsaved text and secrets.
-It declines prompts over 16,000 bytes, requests up to eight lines for completion, rejects responses over 4,000 bytes and times out after 30 seconds.
-The eight-line request is guidance to the model. Invalid identifiers, empty responses and fenced code are rejected.
+[The CLI integration](config/inline_agent.lua) sends the filetype and a window of up to 20 lines above, the current line and 10 below. Completions mark the cursor. Next-edit requests number the lines and check the returned original text. Rewrites also include the selected text and your instruction. Fix requests include the diagnostic and targeted lines. Rename also includes the word under the cursor. This can include unsaved text and secrets.
+It declines prompts over 16,000 bytes, limits inline completions to eight lines and replacements to 40 lines, rejects responses over 4,000 bytes and times out after 30 seconds. Invalid identifiers, empty responses and fenced code are rejected.
 
-Codex uses ephemeral, read-only execution. Claude Code runs with built-in tools disabled, strict MCP configuration and no session persistence. CLI settings and project context can still matter. These limits apply to the explicit requests. Copilot has its own context collection and account policies.
+Codex starts in a temporary directory with read-only sandboxing and no interactive approvals. It requests disabled shell tools, web search, apps and plugins and an empty MCP server configuration. Claude Code runs with built-in tools disabled, strict MCP configuration and no session persistence. CLI settings and project context can still matter. These limits apply to the CLI integration, including automatic Codex requests. Copilot has its own context collection and account policies.
 
 ### tmux handoff
 
@@ -119,12 +161,11 @@ Outside tmux, paste from the unnamed register with `p`. If tmux reports a failur
 
 | Desired behavior | Practical fit for this configuration |
 | --- | --- |
-| Automatic code at the cursor | Already available through Copilot. This is the simplest starting point. |
-| Rewrite a selection from a short instruction | A useful next addition would show a diff with accept and reject controls. [CodeCompanion](https://github.com/olimorris/codecompanion.nvim) offers inline transformations. For now use the tmux handoff. |
-| Predict the next edit elsewhere in the file | [Sidekick](https://github.com/folke/sidekick.nvim) supports Copilot next-edit suggestions. It requires Neovim 0.11.2 or later and Copilot LSP setup. This flake currently builds 0.10.2. Plan an upgrade and retest Tab before adding it. |
+| Dedicated GitHub predictions | [Copilot](#github-copilot) is bundled separately and supports accepting a word or line at a time. |
+| Broader predictive editing | The built-in [Codex workflow](#reviewing-edits) uses a limited window of nearby lines. [Sidekick](https://github.com/folke/sidekick.nvim) offers Copilot next-edit suggestions with Neovim 0.11.2 or newer. This flake builds 0.10.2. |
 | Local model predictions | [llama.vim](https://github.com/ggml-org/llama.vim) supports local fill-in-the-middle completion. It needs a model server and a plan for sharing Tab with snippets. |
 
-These additional plugins are not installed. [Back to keybindings](#keybindings)
+Sidekick and llama.vim are not installed. [Back to keybindings](#keybindings)
 
 ## Completion and snippets
 
@@ -132,10 +173,10 @@ These additional plugins are not installed. [Back to keybindings](#keybindings)
 
 In Insert or Select mode, **the first matching action wins**.
 
-1. Insert a valid [manual CLI preview](#codex-and-claude).
+1. Insert a valid [Codex or Claude preview](#codex-and-claude).
 2. Confirm an explicitly selected completion menu item.
 3. Expand a matching LuaSnip trigger or jump to the next field of the active snippet.
-4. Accept a visible Copilot prediction in the [optional package](#automatic-inline-completion).
+4. Accept a visible Copilot prediction in the [optional package](#github-copilot).
 5. Confirm the first item in a visible menu.
 6. Fall through to the usual Tab action, typically indentation.
 
@@ -346,7 +387,9 @@ A tab is a window layout. The top buffer line lists open files. Use [Telescope b
 
 | Symptom | What to check |
 | --- | --- |
-| I see a menu but no automatic AI text | Run `:echo exists(':Copilot')`. Zero means this session has no Copilot command. Start the [optional package](#automatic-inline-completion), then check `:set filetype?` and `:Copilot status`. |
+| No automatic Codex suggestions | Run `:CodexStatus`. Check `NVIM_AGENT=codex`, `:CodexAuto on`, filetype and whether a menu or snippet is active. Try `Ctrl-x Ctrl-a` explicitly. |
+| Codex paused or login failed | Check `codex login status` and test a short request in the CLI. If the session expired, sign in with ChatGPT again. Run `:CodexAuto off` then `:CodexAuto on` to restart. |
+| I see a menu but no Copilot suggestions | Run `:echo exists(':Copilot')`. Zero means this session has no Copilot command. Start the [optional package](#github-copilot), then check `:set filetype?` and `:Copilot status`. |
 | I set `NVIM_AGENT` and nothing appeared | This variable enables [explicit requests](#codex-and-claude). Check `:echo $NVIM_AGENT`, `:echo executable('codex')` or `:echo executable('claude')` and CLI login in the launching shell. Try `Ctrl-x Ctrl-a` and pause. |
 | Tab chose a different completion | Check [Tab priority](#tab-priority). Use `Ctrl-y` to pick from the menu or `Ctrl-e` to clear suggestions. |
 | No methods, rename or diagnostics | Check `:set filetype?`, `:LspInfo` and `:CmpStatus`. Verify the [Python interpreter](#python) or [Swift toolchain](#swift). A server may support only some operations. |
@@ -384,13 +427,14 @@ For example, compare `:verbose nmap <C-p>` in a Python file and an Oil buffer.
 | Servers, diagnostics, Tree-sitter and formatting | [lsp.nix](config/lsp.nix) |
 | Copilot version, Node and automatic filetypes | [copilot.nix](config/copilot.nix) |
 | CLI commands, prompt, cancellation, rename and tmux | [inline_agent.lua](config/inline_agent.lua) · [agent.nix](config/agent.nix) |
+| Codex protocol, diff previews and reviewed replacements | [codex_inline.lua](config/codex_inline.lua) · [inline_edit.lua](config/inline_edit.lua) |
 | Picker bindings, marks and window layout | [telescope.nix](config/telescope.nix) · [harpoon.nix](config/harpoon.nix) · [split_cmds.nix](config/split_cmds.nix) |
 | Moving lines, registers, chmod, undo and Git | [convienience_keymaps.nix](config/convienience_keymaps.nix) · [undotree.nix](config/undotree.nix) · [git.nix](config/git.nix) |
 | Buffer line, spelling and disabled notes plugin | [bufferline.nix](config/bufferline.nix) · [spellcheck.nix](config/spellcheck.nix) · [obsidian.nix](config/obsidian.nix) |
 
 ## Checks
 
-From the checkout, with Nix flakes enabled, run the checks relevant to your change.
+The [GitHub Actions workflow](.github/workflows/nixvim.yml) builds both packages on macOS and Linux and runs the tests below with Swift. From the checkout, with Nix flakes enabled, run the checks relevant to your change.
 
 ```sh
 python3 tests/manual.py
@@ -401,10 +445,10 @@ uv run --with pynvim python tests/editor.py ./result/bin/nvim --swift
 ```
 
 Omit `--swift` on hosts without a Swift toolchain. The [editor test](tests/editor.py) creates temporary files, uses real language servers and simulates CLI responses.
-It checks completion, Tab, diagnostics, import sorting, formatting, suggestions, stale results and rename confirmation. It does not test authenticated model quality.
+The [test server](tests/fake_codex.py) exercises the stdio protocol, cancellation, automatic predictions, login checks and diff review. Tests also cover completion, Tab, diagnostics, import sorting, formatting, stale results and rename confirmation. It does not test authenticated model quality.
 
 For a live provider check, use a disposable example containing no sensitive code.
-Try the [Copilot exercise](#automatic-inline-completion) in both Python and Swift. Verify partial acceptance and dismissal, then switch to a Markdown buffer and check `:Copilot status`.
+Try the [Codex exercise](#automatic-inline-completion) or the [Copilot exercise](#github-copilot) in both Python and Swift. Verify partial acceptance and dismissal, then switch to a Markdown buffer and check `:Copilot status`.
 For each CLI you use, verify [preview, cancellation and rename](#codex-and-claude) with that provider selected. Check the copied range with `tmux show-buffer`.
 
 ## Updating this manual

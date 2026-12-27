@@ -2,24 +2,33 @@
 
 **[Open the manual](MANUAL.md)** · [Keybindings](MANUAL.md#keybindings) · [Python](MANUAL.md#python) · [Swift](MANUAL.md#swift) · [AI and tmux](MANUAL.md#ai-and-tmux) · [Checks](MANUAL.md#checks)
 
-Choose how you want to complete code. These commands run from a checkout of this flake.
+## Try Codex predictions
 
-| Run | What happens as you type |
-| --- | --- |
-| `nix run . -- .` | Local language servers, snippets, paths and buffer words. No AI account needed. |
-| `nix run .#copilot -- .` | Also offers automatic inline GitHub Copilot suggestions in Python and Swift. Run `:Copilot setup` once, then `:Copilot status`. |
-| `NVIM_AGENT=codex nix run .#copilot -- .` | Same automatic Copilot suggestions, plus explicit requests to Codex. Substitute `claude` for Claude Code. |
-
-Both packages support [on-demand CLI requests](MANUAL.md#codex-and-claude). Set `NVIM_AGENT` only if you want them.
-Use **Tab** to accept a suggestion, **Ctrl-e** to dismiss it and **Space sk** in Normal mode to look up shortcuts.
-Keep a full agent in another tmux pane and use **Space cy** to [copy a file reference](MANUAL.md#tmux-handoff).
-
-From another project directory, try the branch without installing it.
+Install the [Codex CLI](https://developers.openai.com/codex/cli/), run `codex login` and sign in with ChatGPT. From a trusted project, run the branch with both switches to opt into automatic requests.
 
 ```sh
-nix run github:n4226/nixvimConfig/autocomplete -- .
-# Or, with automatic AI suggestions
-nix run github:n4226/nixvimConfig/autocomplete#copilot -- .
+NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run github:n4226/nixvimConfig/autocomplete -- .
 ```
 
-See [setup and privacy](MANUAL.md#start-here) before enabling providers, and the [maintenance checklist](MANUAL.md#updating-this-manual) when changing the config.
+Pause while typing Python or Swift for an inline prediction. **Tab** accepts and **Ctrl-e** dismisses.
+Leave Insert mode after an edit to get a [related change](MANUAL.md#reviewing-edits).
+Use **Tab** to jump to a different line, then **Tab** again to apply. **Space ax** rejects.
+Select code and press **Space ae** to rewrite it, or **Space af** to propose a diagnostic fix.
+Keep the full agent in tmux and press **Space cy** to [copy a file reference](MANUAL.md#tmux-handoff).
+
+Automatic predictions send nearby code and count towards Codex usage. They are experimental.
+Run `:CodexStatus` for timings or `:CodexAuto off` to stop. Read [what leaves the editor](MANUAL.md#what-leaves-the-editor).
+
+## Launch options
+
+From this config checkout, choose one of the following.
+
+| Run | Behavior |
+| --- | --- |
+| `nix run . -- .` | Local language servers, snippets, paths and buffer words. No AI account required. |
+| `NVIM_AGENT=codex nix run . -- .` | Explicit Codex requests. Use `:CodexAuto on` to enable automatic predictions for this session. |
+| `NVIM_AGENT=claude nix run . -- .` | Explicit Claude Code requests. |
+| `nix run .#copilot -- .` | Automatic GitHub Copilot suggestions. Run `:Copilot setup` once. |
+
+Both packages support [manual requests](MANUAL.md#codex-and-claude). Only the default package supports automatic Codex requests.
+Use **Space sk** to look up shortcuts. See the [maintenance checklist](MANUAL.md#updating-this-manual) when changing the config.
