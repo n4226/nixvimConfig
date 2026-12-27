@@ -2,6 +2,25 @@
 
 **[Open the manual](MANUAL.md)** · [Keybindings](MANUAL.md#keybindings) · [Python](MANUAL.md#python) · [Swift](MANUAL.md#swift) · [AI and tmux](MANUAL.md#ai-and-tmux) · [Checks](MANUAL.md#checks)
 
+## Navigation
+
+`Space` is the leader. In Normal mode, press the keys in sequence. For example, `Space sh` means Space, then s, then h.
+
+| Keys | Action |
+| --- | --- |
+| `Cmd-j` / `Cmd-k` or `Alt-j` / `Alt-k` | Scroll half a page down / up and recenter. |
+| `-` | Open the parent directory in Oil. Press `Enter` to open an entry or `Space qq` to close Oil. |
+| `Space Space` / `Space /` | Find files / search file contents. |
+| `Space b` / `_` | List open buffers / switch to the previous buffer. |
+| `gd` / `gr` / `gb` | Go to a definition / find references / jump back. |
+| `Space sh` / `Space sv` | Split horizontally / vertically. |
+| `Alt-Shift-h/j/k/l` | Move left / down / up / right between splits. |
+| `Alt-Shift-p` | Toggle zoom for the current split. |
+| `Alt-o` | Switch between a C or C++ header and its implementation. |
+| `Esc` in Terminal mode | Return to Normal mode while keeping the shell running. |
+
+On macOS, using `Alt--` for the previous buffer, `Cmd-Shift-h/j/k/l` for splits or `Cmd-o` for header switching requires terminal or tmux remaps. See [movement](MANUAL.md#movement-and-editing) and [split controls](MANUAL.md#splits-and-terminal) for alternatives.
+
 ## Try Codex predictions
 
 Install the [Codex CLI](https://developers.openai.com/codex/cli/), run `codex login` and sign in with ChatGPT. From a trusted project, run the branch with both switches to opt into automatic requests.
