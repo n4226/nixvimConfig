@@ -8,7 +8,27 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: nixvim-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+      - name: Evaluate all supported systems
+        run: nix flake check --no-build --all-systems
+      - name: Report Darwin cache coverage
+        run: |
+          for system in aarch64-darwin x86_64-darwin; do
+            nix build --dry-run ".#packages.$system.default" ".#packages.$system.copilot"
+          done
+
   editor:
     strategy:
       fail-fast: false
@@ -21,14 +41,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@v31
-      - name: Build both editors and check the native flake
+      - name: Build the default editor
         run: |
           nix --version
-          nix eval --impure --raw --expr builtins.currentSystem
+          nix eval --impure --expr builtins.currentSystem
           nix build -L .#default
-          nix build -L .#copilot --out-link result-copilot
-          nix flake check -L
-          ./result-copilot/bin/nvim --headless -i NONE '+lua assert(vim.g.loaded_copilot == 1)' +qa
+      - name: Build the Copilot editor
+        run: nix build -L .#copilot --out-link result-copilot
+      - name: Check the native flake
+        run: nix flake check -L
+      - name: Check the bundled Copilot plugin
+        timeout-minutes: 2
+        run: ./result-copilot/bin/nvim --headless -i NONE '+lua if vim.g.loaded_copilot ~= 1 then vim.cmd("cquit 1") end' +qa
       - name: Verify the manual and test Python and Swift editing
         run: |
           swift --version
