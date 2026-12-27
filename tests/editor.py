@@ -33,8 +33,8 @@ def open_file(name, lines, servers):
     )
 
 
-def complete(prefix, label, expected):
-    n.input("GA")
+def complete(prefix, label, expected, *, inside_call=False):
+    n.input("G$i" if inside_call else "GA")
     wait_for(lambda: n.eval("mode()") == "i")
     n.input(prefix)
     wait_for(
@@ -50,6 +50,14 @@ def complete(prefix, label, expected):
             label,
         )
     )
+    if inside_call:
+        n.input("<C-n>")
+        wait_for(lambda: n.exec_lua("""
+            local cmp = require("cmp")
+            local sig = _LSP_SIG_CFG.winnr
+            return cmp.visible() and cmp.get_selected_entry() ~= nil
+              and not (sig and vim.api.nvim_win_is_valid(sig))
+        """))
     n.input("<Tab>")
     wait_for(lambda: n.current.line == expected)
     n.input("<Esc>")
@@ -59,7 +67,7 @@ def python_checks():
     Path("pyproject.toml").touch()
     open_file(
         "demo.py",
-        ["import sys", "import os", "x: int='bad'", "title = 'hello'", "title"],
+        ["import sys", "import os", "x: int='bad'", "title = 'hello'", "print(title)"],
         {"basedpyright", "ruff"},
     )
     wait_for(lambda: n.exec_lua("return #vim.diagnostic.get(0) >= 3"))
@@ -68,7 +76,7 @@ def python_checks():
         lambda: n.current.buffer[0] == "import os"
         and 'x: int = "bad"' in n.current.buffer[:]
     )
-    complete(".upp", "upper", "title.upper()")
+    complete(".upp", "upper", "print(title.upper())", inside_call=True)
 
 
 def agent_checks():

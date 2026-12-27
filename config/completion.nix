@@ -111,11 +111,17 @@
     settings = {
       hint_enable = false;
       doc_lines = 2;
+      # Below 50 the pinned plugin defers to a visible completion menu.
+      zindex = 40;
       handler_opts.border = "rounded";
     };
   };
 
   extraConfigLuaPost = ''
+    -- A call signature may already be open before the first completion arrives.
+    require("cmp").event:on("menu_opened", function()
+      require("lsp_signature.helper").close_float_win(true)
+    end)
     require("cmp").event:on("confirm_done", require("nvim-autopairs.completion.cmp").on_confirm_done())
   '';
 }
