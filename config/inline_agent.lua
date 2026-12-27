@@ -251,6 +251,23 @@ api.nvim_create_user_command("CodexAuto", function(opts)
   vim.notify("Codex automatic predictions " .. opts.args)
 end, { nargs = 1, complete = function() return { "on", "off" } end })
 
+function M.auto_enabled()
+  return auto
+end
+
+function M.set_provider(provider)
+  if provider and vim.fn.executable(provider) == 0 then
+    return vim.notify("Install " .. provider .. " and check PATH", vim.log.levels.WARN)
+  end
+  if provider ~= vim.env.NVIM_AGENT then
+    M.cancel()
+    codex.stop()
+    auto, status = false, "idle"
+    vim.env.NVIM_AGENT = provider
+  end
+  vim.notify("Manual requests · " .. (provider or "off"))
+end
+
 function M.status()
   local count = #latency
   local samples = vim.deepcopy(latency)

@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import socket
 import sys
 import tempfile
 import time
@@ -338,6 +339,101 @@ def prediction_checks():
     Path("api-key").unlink()
 
 
+def intelligence_checks():
+    def choose(query, label, keys=" ai"):
+        n.input(keys)
+        wait_for(lambda: n.eval("&ft") == "TelescopePrompt" and n.eval("mode()") == "i")
+        shortcuts = n.exec_lua("""
+            local picker = require("telescope.actions.state").get_current_picker(vim.api.nvim_get_current_buf())
+            return vim.tbl_map(function(entry) return entry.value.key end, picker.finder.results)
+        """)
+        assert {"Tab", "Ctrl-e", "Ctrl-x Ctrl-a"} <= set(shortcuts)
+        assert {"Ctrl-Space", "Shift-Tab", "Ctrl-y", "Space cy"}.isdisjoint(shortcuts)
+        n.input(query)
+        wait_for(lambda: n.exec_lua("""
+            local entry = require("telescope.actions.state").get_selected_entry()
+            return entry and entry.value.label:find(..., 1, true) ~= nil
+        """, label))
+        n.input("<CR>")
+        wait_for(lambda: n.eval("&ft") != "TelescopePrompt")
+
+    open_file("picker.txt", ["first word"], set())
+    assert "Intelligence" in n.funcs.maparg(" ai", "n")
+    assert "Intelligence" in n.funcs.maparg(" ai", "x")
+    before = requests()
+    choose("manualrequestsclaude", "Claude")
+    wait_for(lambda: n.eval("$NVIM_AGENT") == "claude")
+    choose("manualrequestscodex", "Codex")
+    wait_for(lambda: n.eval("$NVIM_AGENT") == "codex")
+    choose("predictions", "predictions")
+    wait_for(lambda: n.exec_lua("return require('inline_agent').auto_enabled()"))
+    n.input(" at")
+    wait_for(lambda: not n.exec_lua("return require('inline_agent').auto_enabled()"))
+    choose("codex_disable", "buffer")
+    wait_for(lambda: n.exec_lua("return vim.b.codex_disable"))
+    assert requests() == before
+    Path("response").write_text("new")
+    choose("rewrite", "Rewrite", "gg0ve ai")
+    wait_for(lambda: n.eval("mode()") == "c")
+    n.input("replace<CR>")
+    wait_for(lambda: previews() == 2)
+    n.input(" aa")
+    wait_for(lambda: n.current.line == "new word")
+
+
+def ide_checks():
+    # Keep the Unix socket path short even with a long macOS TMPDIR.
+    with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+        path = Path(tmp) / "codex-ipc" / f"ipc-{os.getuid()}.sock"
+        old_tmp = n.exec_lua("return vim.env.TMPDIR")
+        n.exec_lua("vim.env.TMPDIR = ...", tmp)
+
+        def request(root=Path.cwd()):
+            payload = json.dumps({
+                "type": "request", "method": "ide-context", "version": 0,
+                "requestId": "test", "sourceClientId": "codex-tui",
+                "params": {"workspaceRoot": str(root)},
+            }).encode()
+            with socket.socket(socket.AF_UNIX) as client:
+                client.settimeout(2)
+                client.connect(str(path))
+                client.sendall(len(payload).to_bytes(4, "little"))
+                client.sendall(payload)
+                with client.makefile("rb") as stream:
+                    size = int.from_bytes(stream.read(4), "little")
+                    reply = json.loads(stream.read(size))
+            assert reply["requestId"] == "test"
+            return reply
+
+        try:
+            assert "off" in n.command_output("CodexIDE")
+            open_file(".env.local", ["SECRET"], set())
+            open_file("idea.txt", ["café", "second"], set())
+            n.input(" ad")
+            wait_for(path.exists)
+            assert request(Path(tmp))["resultType"] == "error"
+            n.input("gg0v$")
+            wait_for(lambda: n.eval("mode()") == "v")
+            ctx = request()["result"]["ideContext"]
+            paths = [tab["path"] for tab in ctx["openTabs"]]
+            assert "idea.txt" in paths and ".env.local" not in paths
+            assert all(not Path(p).is_absolute() and ".." not in Path(p).parts for p in paths)
+            assert ctx["activeFile"]["path"] == "idea.txt"
+            assert ctx["activeFile"]["activeSelectionContent"].rstrip("\n") == "café"
+            n.input("<Esc>ggVj")
+            wait_for(lambda: n.eval("mode()") == "V")
+            assert request()["result"]["ideContext"]["activeFile"]["activeSelectionContent"] == "café\nsecond"
+            n.input("<Esc>")
+            wait_for(lambda: n.eval("mode()") == "n")
+            assert not request()["result"]["ideContext"]["activeFile"]["activeSelectionContent"]
+            n.exec_lua("vim.b.codex_disable = true")
+            assert "activeFile" not in request()["result"]["ideContext"]
+        finally:
+            n.command("CodexIDE off")
+            n.exec_lua("vim.env.TMPDIR = ...", old_tmp)
+        assert not path.exists()
+
+
 def swift_checks():
     open_file(
         "demo.swift",
@@ -388,6 +484,8 @@ if __name__ == "__main__":
             python_checks()
             agent_checks()
             prediction_checks()
+            intelligence_checks()
+            ide_checks()
             if "--swift" in sys.argv:
                 swift_checks()
             assert not n.eval("v:errmsg"), (
