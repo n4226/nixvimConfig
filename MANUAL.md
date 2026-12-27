@@ -104,6 +104,23 @@ Check the definition and use before saving with `:w`. All these steps work with 
 
 Use one automatic provider for in-place predictions. Keep project planning, chat, cross-file edits and test runs in the separate agent pane. You can leave `NVIM_AGENT` unset and still use Copilot and the tmux shortcut.
 
+### Intelligence
+
+Press **Space ai** to open the Telescope picker, or run `:Intelligence`. Search by action, shortcut, provider or command. Use `Ctrl-n` / `Ctrl-p` to move and `Enter` to run the highlighted action. Dimmed keys show how to perform an action from the appropriate mode. Press `Ctrl-c` to close the picker.
+
+| Mode | Key | Action |
+| --- | --- | --- |
+| Normal / Visual | `Space ai` | Search AI settings, actions and shortcuts. Select text first to run **Rewrite selected text** from the picker. |
+| Normal | `Space at` | Toggle automatic predictions. The default package uses Codex and the Copilot package uses Copilot. |
+| Normal | `Space ad` | Toggle [Codex IDE sharing](#codex-ide-context) for this Nixvim session. Use `/ide` in the Codex pane too. |
+| Normal | `Space as` | Show the manual provider, prediction state, shared directory, buffer setting and Codex timings. |
+
+**Choose a provider.** Search for `provider` and choose Codex, Claude or off. This changes `NVIM_AGENT` for the current session. Switching cancels pending requests and turns off automatic Codex predictions. To enable them, choose Codex in the default package and press `Space at`. Sign in to the CLI beforehand. Copilot and IDE sharing have separate controls.
+
+**Exclude a file.** Search for `buffer` to exclude or restore the current buffer for automatic Codex requests and IDE sharing. Explicit requests and Copilot remain available. See [what leaves the editor](#what-leaves-the-editor).
+
+**Review a suggestion first.** Opening Telescope changes buffers and dismisses an outstanding inline preview. Use `Space aa` or `Space ax` directly to [accept or reject an edit](#reviewing-edits).
+
 ### Automatic inline completion
 
 For a Codex subscription, start with the default package. Install an up-to-date [Codex CLI](https://developers.openai.com/codex/cli/) with app-server support.
@@ -188,10 +205,25 @@ Review it before pressing `Enter`. The language server determines which referenc
 
 ### What leaves the editor
 
+For the separate `/ide` command, see [Codex IDE context](#codex-ide-context).
+
 [The CLI integration](config/inline_agent.lua) sends the filetype and a window of up to 20 lines above, the current line and 10 below. Completions mark the cursor. Next-edit requests number the lines and check the returned original text. Rewrites also include the selected text and your instruction. Fix requests include the diagnostic and targeted lines. Rename also includes the word under the cursor. This can include unsaved text and secrets.
 It declines prompts over 16,000 bytes, limits inline completions to eight lines and replacements to 40 lines, rejects responses over 4,000 bytes and times out after 30 seconds. Invalid identifiers, empty responses and fenced code are rejected.
 
 Codex starts in a temporary directory with read-only sandboxing and no interactive approvals. It requests disabled shell tools, web search, apps and plugins and an empty MCP server configuration. Claude Code runs with built-in tools disabled, strict MCP configuration and no session persistence. CLI settings and project context can still matter. These limits apply to the CLI integration, including automatic Codex requests. Copilot has its own context collection and account policies.
+
+### Codex IDE context
+
+Use this with a separate Codex CLI session on macOS or Linux. Both packages include it. Sharing starts off and works independently of `NVIM_AGENT` and `:CodexAuto`.
+
+1. Start Nixvim and `codex` from the same trusted project directory in separate panes. Open an existing project file in Nixvim.
+2. Run `:CodexIDE on` in Nixvim, then `/ide` in Codex. Look for **IDE context** in the Codex footer.
+3. Select a few lines with `V` and leave the selection active. Switch panes and ask Codex to explain the selection. Press `Esc` in Nixvim to clear it for future prompts.
+4. Use `:CodexIDE` to check the shared directory. Run `/ide` again to turn off context in Codex and `:CodexIDE off` to stop sharing from Nixvim. Quitting Nixvim also stops sharing.
+
+While enabled, local processes running as your user can request context for that directory. Codex can include the active path, other open file paths and selected text (including unsaved changes) with each prompt. Selections over 16,000 bytes send only a range. The bridge skips files outside the project, names beginning with `.env`, special buffers and buffers marked with `:lua vim.b.codex_disable = true`. Other files may still contain secrets. The separate Codex session uses its own permissions.
+
+The [bridge](config/codex_ide.lua) uses the [Codex CLI 0.180.0 socket protocol](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/tui/src/ide_context/ipc.rs), which may change. Only one Nixvim instance can serve the fallback socket per user and temporary directory. A running provider on the primary Codex socket takes precedence. If the connection fails, check that both panes have the same `TMPDIR` and working directory, or use the [manual handoff](#tmux-handoff).
 
 ### tmux handoff
 
@@ -335,6 +367,7 @@ Use `:pwd` to check where you are. Live grep requires `rg` (ripgrep) on PATH. Gi
 | `Space gc` / `Space gs` | Git commits / Git status. |
 | `Space :` / `Space sc` | Command history. |
 | `Space sC` | Available commands. |
+| `Space ai` | [Intelligence](#intelligence) settings and shortcuts. Also available in Visual mode. |
 | `Space sk` | Search mappings by key or description. |
 | `Space sm` / `Space sM` | Marks / system manual pages. |
 | `Space sH` | Highlight groups. |
@@ -492,6 +525,8 @@ For example, compare `:verbose nmap <C-p>` in a Python file and an Oil buffer.
 | Servers, diagnostics, Tree-sitter and formatting | [lsp.nix](config/lsp.nix) |
 | Copilot version, Node and automatic filetypes | [copilot.nix](config/copilot.nix) |
 | CLI commands, prompt, cancellation, rename and tmux | [inline_agent.lua](config/inline_agent.lua) · [agent.nix](config/agent.nix) |
+| Intelligence picker and settings | [intelligence.lua](config/intelligence.lua) · [agent.nix](config/agent.nix) |
+| Codex CLI `/ide` context | [codex_ide.lua](config/codex_ide.lua) |
 | Codex protocol, diff previews and reviewed replacements | [codex_inline.lua](config/codex_inline.lua) · [inline_edit.lua](config/inline_edit.lua) |
 | Picker bindings, marks and window layout | [telescope.nix](config/telescope.nix) · [harpoon.nix](config/harpoon.nix) · [split_cmds.nix](config/split_cmds.nix) |
 | Moving lines, registers, chmod, undo and Git | [convienience_keymaps.nix](config/convienience_keymaps.nix) · [undotree.nix](config/undotree.nix) · [git.nix](config/git.nix) |
@@ -510,7 +545,7 @@ uv run --with pynvim python tests/editor.py ./result/bin/nvim --swift
 ```
 
 Omit `--swift` on hosts without a Swift toolchain. The [editor test](tests/editor.py) creates temporary files, uses real language servers and simulates CLI responses.
-The [test server](tests/fake_codex.py) exercises the stdio protocol, cancellation, automatic predictions, login checks and diff review. The editor tests check table alignment in Normal, Insert and Visual modes, toggling across notes, Markdown navigation, completion, Tab, diagnostics, import sorting, formatting, stale results and rename confirmation. It does not test authenticated model quality.
+The [test server](tests/fake_codex.py) exercises the stdio protocol, cancellation, automatic predictions, login checks and diff review. The editor tests check the Intelligence picker, provider switching, Visual rewrites, IDE context over a local socket, project filtering, live selections, table alignment in Normal, Insert and Visual modes, toggling across notes, Markdown navigation, completion, Tab, diagnostics, import sorting, formatting, stale results and rename confirmation. It does not test authenticated model quality.
 
 For a live provider check, use a disposable example containing no sensitive code.
 Try the [Codex exercise](#automatic-inline-completion) or the [Copilot exercise](#github-copilot) in both Python and Swift. Verify partial acceptance and dismissal, then switch to a Markdown buffer and check `:Copilot status`.

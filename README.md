@@ -8,6 +8,7 @@
 
 | Keys | Action |
 | --- | --- |
+| `Space ai` | Open [Intelligence](MANUAL.md#intelligence) to search AI settings, actions and shortcuts. |
 | `Space mr` | [Toggle Markdown rendering](MANUAL.md#reading-markdown) for this session. |
 | `gf` / `gb` | [Follow a Markdown link](MANUAL.md#following-links-and-finding-sections) from its label / jump back. |
 | `Cmd-j` / `Cmd-k` or `Alt-j` / `Alt-k` | Scroll half a page down / up and recenter. |
@@ -23,6 +24,12 @@
 
 On macOS, using `Alt--` for the previous buffer, `Cmd-Shift-h/j/k/l` for splits or `Cmd-o` for header switching requires terminal or tmux remaps. See [movement](MANUAL.md#movement-and-editing) and [split controls](MANUAL.md#splits-and-terminal) for alternatives.
 
+## Intelligence
+
+Press **Space ai** in Normal or Visual mode. Type `provider` to choose Codex or Claude for this session, or search for an action such as `rewrite`. Press **Enter** to run it. Dimmed shortcuts are reminders for use while editing.
+
+**Space at** toggles automatic predictions, **Space ad** toggles Codex IDE sharing and **Space as** shows status. See [Intelligence](MANUAL.md#intelligence) for details.
+
 ## Try Codex predictions
 
 Install the [Codex CLI](https://developers.openai.com/codex/cli/), run `codex login` and sign in with ChatGPT. From a trusted project, run the branch with both switches to opt into automatic requests.
@@ -35,7 +42,7 @@ Pause while typing Python or Swift for an inline prediction. **Tab** accepts and
 Leave Insert mode after an edit to get a [related change](MANUAL.md#reviewing-edits).
 Use **Tab** to jump to a different line, then **Tab** again to apply. **Space ax** rejects.
 Select code and press **Space ae** to rewrite it, or **Space af** to propose a diagnostic fix.
-Keep the full agent in tmux and press **Space cy** to [copy a file reference](MANUAL.md#tmux-handoff).
+For Codex in a separate tmux pane, run `:CodexIDE on` in Nixvim and `/ide` in Codex from the same project directory. This shares [open file paths and live Visual selections](MANUAL.md#codex-ide-context) independently of predictions. Use **Space cy** to [copy just a file reference](MANUAL.md#tmux-handoff).
 
 Automatic predictions send nearby code and count towards Codex usage. They are experimental.
 Run `:CodexStatus` for timings or `:CodexAuto off` to stop. Read [what leaves the editor](MANUAL.md#what-leaves-the-editor).

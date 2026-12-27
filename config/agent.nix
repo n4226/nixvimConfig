@@ -3,9 +3,39 @@
 
   extraFiles."lua/inline_edit.lua".source = ./inline_edit.lua;
   extraFiles."lua/codex_inline.lua".source = ./codex_inline.lua;
-  extraConfigLuaPost = "require('inline_agent')";
+  extraFiles."lua/codex_ide.lua".source = ./codex_ide.lua;
+  extraFiles."lua/intelligence.lua".source = ./intelligence.lua;
+  extraConfigLuaPost = ''
+    require('inline_agent')
+    require('codex_ide')
+    require('intelligence')
+  '';
 
   keymaps = [
+    {
+      mode = [ "n" "x" ];
+      key = "<leader>ai";
+      action = "<cmd>Intelligence<cr>";
+      options.desc = "Intelligence settings and shortcuts";
+    }
+    {
+      mode = "n";
+      key = "<leader>at";
+      action = "<cmd>lua require('intelligence').toggle_auto()<cr>";
+      options.desc = "Toggle automatic predictions";
+    }
+    {
+      mode = "n";
+      key = "<leader>ad";
+      action = "<cmd>lua require('intelligence').toggle_ide()<cr>";
+      options.desc = "Toggle Codex IDE context sharing";
+    }
+    {
+      mode = "n";
+      key = "<leader>as";
+      action = "<cmd>lua require('intelligence').status()<cr>";
+      options.desc = "Show Intelligence status";
+    }
     {
       mode = "n";
       key = "<leader>ar";
