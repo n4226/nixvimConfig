@@ -1,0 +1,54 @@
+--- a/lua/render-markdown/core/ui.lua
++++ b/lua/render-markdown/core/ui.lua
+@@ -92,5 +92,6 @@
+     end
+
+-    if parse and config.debounce > 0 then
++    -- Never discard a view change during the typing/scrolling debounce.
++    if parse and config.debounce > 0 and state.enabled and event ~= 'UserCommand' then
+         buffer_state:debounce(config.debounce, update)
+     else
+--- a/lua/render-markdown/manager.lua
++++ b/lua/render-markdown/manager.lua
+@@ -59,5 +59,5 @@
+     state.on.attach(buf)
+
+-    local events = { 'BufWinEnter', 'BufLeave', 'CmdlineChanged', 'CursorHold', 'CursorMoved', 'WinScrolled' }
++    local events = { 'WinEnter', 'BufWinEnter', 'BufLeave', 'CmdlineChanged', 'CursorHold', 'CursorMoved', 'WinScrolled' }
+     local change_events = { 'DiffUpdated', 'ModeChanged', 'TextChanged' }
+     if config:render('i') then
+@@ -69,5 +69,6 @@
+         buffer = buf,
+         callback = function(args)
+-            if not state.enabled then
++            -- Remove stale decorations when a note hidden during a toggle returns.
++            if not state.enabled and args.event ~= 'BufWinEnter' and args.event ~= 'WinEnter' then
+                 return
+             end
+--- a/lua/render-markdown/render/table.lua
++++ b/lua/render-markdown/render/table.lua
+@@ -83,4 +83,17 @@
+     end
+
++    -- A long description should wrap without adding blank lines to every
++    -- shorter row. Limit padding in the last column to the available space.
++    if self.table.cell == 'padded' and #delim.columns > 0 then
++        local columns = delim.columns
++        -- Leave a little room for Markdown delimiters counted before conceal.
++        local available = self.context:get_width() - delim.node.start_col - (#columns + 1) - 8
++        for i = 1, #columns - 1 do
++            available = available - columns[i].width
++        end
++        local last = columns[#columns]
++        last.width = math.min(last.width, math.max(available, 0))
++    end
++
+     self.data = { delim = delim, rows = rows }
+
+@@ -250,5 +263,5 @@
+         for i, column in ipairs(row.columns) do
+             local delim_column = delim.columns[i]
+-            local filler = delim_column.width - column.width
++            local filler = math.max(delim_column.width - column.width, 0)
+             if delim_column.alignment == 'center' then
+                 local shift = math.floor((filler + column.space.right - column.space.left) / 2)

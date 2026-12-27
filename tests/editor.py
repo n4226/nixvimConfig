@@ -112,7 +112,15 @@ def markdown_checks():
     def raw():
         return n.eval("[&l:conceallevel, &l:concealcursor, &l:linebreak]") == [2, "", 0]
 
-    lines = ["| A | B |", "| --- | --- |", "| `x` | yes |", "| longer | no |"]
+    # The long final row should wrap without pushing the three short rows'
+    # right borders onto separate screen lines.
+    lines = [
+        "| A | B |",
+        "| --- | --- |",
+        "| `x` | yes |",
+        "| longer | no |",
+        "| wide | " + "wrapped text " * 24 + "|",
+    ]
     open_file("table.md", lines, set())
     n.input("3G")
     wait_for(lambda: n.current.window.cursor[0] == 3 and table_aligned())

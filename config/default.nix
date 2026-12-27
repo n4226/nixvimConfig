@@ -26,27 +26,16 @@
 
       render-markdown = {
         enable = true;
+        # Keep toggles reliable across hidden notes and bound table padding
+        # to the pane width. Recheck these fixes when updating nixpkgs.
+        package = pkgs.vimPlugins.render-markdown-nvim.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./render-markdown.patch ];
+        });
         settings = {
           # Keep the cursor line rendered, including while typing or selecting.
           render_modes = true;
-          # The pinned debounce can drop a toggle right after opening a note.
-          debounce = 0;
           anti_conceal.enabled = false;
-          # The pinned renderer skips hidden buffers on toggle and ignores
-          # its own BufWinEnter handler while disabled. Clear stale decorations
-          # when a previously rendered note returns to a window.
-          on.attach.__raw = ''
-            function(buf)
-              vim.api.nvim_create_autocmd({ "BufWinEnter", "WinEnter" }, {
-                buffer = buf,
-                callback = function(event)
-                  if not require("render-markdown.state").enabled then
-                    require("render-markdown.core.ui").update(buf, vim.api.nvim_get_current_win(), event.event, false)
-                  end
-                end,
-              })
-            end
-          '';
+          sign.enabled = false;
           win_options = {
             concealcursor.rendered = "nvic";
             linebreak = {

@@ -472,7 +472,7 @@ For example, compare `:verbose nmap <C-p>` in a Python file and an Oil buffer.
 | Change | Edit |
 | --- | --- |
 | Package variants, platforms and flake inputs | [flake.nix](flake.nix) · [flake.lock](flake.lock) |
-| Markdown rendering and link navigation | [default.nix](config/default.nix) · [markdown.lua](config/markdown.lua) |
+| Markdown rendering and link navigation | [default.nix](config/default.nix) · [markdown.lua](config/markdown.lua) · [renderer fixes](config/render-markdown.patch) |
 | Core options, theme, Oil, movement, tabs, terminal Esc | [default.nix](config/default.nix) |
 | Menu, signature help, completion priority and snippet loading | [completion.nix](config/completion.nix) · [Swift snippets](config/snippets/swift.snippets) |
 | Servers, diagnostics, Tree-sitter and formatting | [lsp.nix](config/lsp.nix) |
