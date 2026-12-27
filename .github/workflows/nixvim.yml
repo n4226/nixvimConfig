@@ -32,7 +32,11 @@ jobs:
       - name: Verify the manual and test Python and Swift editing
         run: |
           swift --version
-          if [[ "$RUNNER_OS" == macOS ]]; then xcrun --find sourcekit-lsp; fi
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            xcrun --find sourcekit-lsp
+          else
+            readlink -f "$(command -v swift)"
+          fi
           python3 tests/manual.py
           python3 -m venv "$RUNNER_TEMP/editor"
           "$RUNNER_TEMP/editor/bin/python" -m pip install pynvim

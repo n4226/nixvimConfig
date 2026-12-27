@@ -237,7 +237,7 @@ Use `:LspInfo` to check the project root and both clients. An auto-import comple
 ### Swift
 
 Neovim uses `sourcekit-lsp` from PATH, falling back to `xcrun sourcekit-lsp` if available.
-On macOS check `xcrun --find sourcekit-lsp`. On Linux check `command -v sourcekit-lsp`.
+On macOS check `xcrun --find sourcekit-lsp`. On Linux check `command -v sourcekit-lsp`. If only `swift` is on PATH, the editor also looks beside the resolved Swift executable.
 For formatting, put `swift-format` on PATH. Conform can fall back to LSP formatting when the formatter is missing and the server supports it.
 
 - **SwiftPM** — open a file in the package containing `Package.swift` and run `swift build` at the package root to populate the index.

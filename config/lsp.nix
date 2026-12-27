@@ -82,8 +82,17 @@
         extraOptions = {
           single_file_support = true;
           cmd.__raw = ''
-            (vim.fn.executable("sourcekit-lsp") == 0 and vim.fn.executable("xcrun") == 1)
-              and { "xcrun", "sourcekit-lsp" } or { "sourcekit-lsp" }
+            (function()
+              if vim.fn.executable("sourcekit-lsp") == 1 then return { "sourcekit-lsp" } end
+              if vim.fn.executable("xcrun") == 1 then return { "xcrun", "sourcekit-lsp" } end
+              -- Some Linux images symlink only swift and swiftc onto PATH.
+              local swift = vim.fn.exepath("swift")
+              if swift ~= "" then
+                local server = vim.fn.fnamemodify(vim.fn.resolve(swift), ":h") .. "/sourcekit-lsp"
+                if vim.fn.executable(server) == 1 then return { server } end
+              end
+              return { "sourcekit-lsp" }
+            end)()
           '';
         };
       };
