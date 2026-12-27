@@ -98,7 +98,7 @@ For example, select `print(total)` with `V`, press `Space ae` and enter **Format
 
 ### GitHub Copilot
 
-1. Start `nix run .#copilot -- .`. The package includes the pinned [copilot.vim](config/copilot.nix) plugin, its server and Node. No separate npm install is needed.
+1. Start `nix run .#copilot -- .`. The package includes the pinned [copilot.vim](config/copilot.nix) plugin, its server and Node. No separate npm install is needed. On macOS the flake verifies the official Node 22 binary for Apple Silicon or Intel against a pinned SHA-256 checksum. Linux uses the Node 22 package from Nixpkgs.
 2. Run `:Copilot setup` and complete the browser sign-in. Open a Python or Swift file and run `:Copilot status` **in that buffer**.
 3. In Insert mode, type a comment describing a function, start the function and pause. Look for faint text at the cursor. Wait for a useful suggestion, accept a portion or keep typing. Suggestions are probabilistic.
 4. Try `:Copilot disable` to stop automatic suggestions for the session. Use `:Copilot enable` to resume. `:Copilot signout` disconnects the account. Run the default package to omit the plugin entirely.
