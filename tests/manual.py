@@ -51,6 +51,9 @@ for path in (ROOT / "config").glob("*.nix"):
         re.findall(r'"([^"\n]+)"\s*=\s*(?:\'\'|")\s*(?:cmp\.mapping|actions\.)', source)
     )
 
+markdown = (ROOT / "config/markdown.lua").read_text()
+keys.update(re.findall(r'vim\.keymap\.set\("[^"]+", "([^"]+)"', markdown))
+
 swift = ROOT / "config/snippets/swift.snippets"
 triggers = set(re.findall(r"^snippet (\S+)", swift.read_text(), re.M))
 tables = "\n".join(

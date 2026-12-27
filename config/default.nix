@@ -76,6 +76,8 @@
     };
     vimAlias = true;
 
+    extraFiles."after/ftplugin/markdown.lua".source = ./markdown.lua;
+
     # configure swift file tabs
     files = {
       "after/ftplugin/swift.lua" = {
@@ -257,18 +259,6 @@
         key = "<leader>tp";
         action = "<CMD>tabprevious<CR>";
         options.desc = "Go to the previous tab";
-      }
-
-      # obsidian
-      {
-        mode = "n"; # normal mode
-        key = "gf";
-        action = "require('obsidian').util.gf_passthrough()";
-        options = {
-          noremap = false;
-          expr = true;
-          buffer = true;
-        };
       }
     ];
 

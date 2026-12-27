@@ -1,6 +1,41 @@
 # Nixvim manual
 
-[Project home](README.md) · [Start here](#start-here) · [Keybindings](#keybindings) · [Troubleshooting](#troubleshooting) · [Updating this manual](#updating-this-manual)
+[Project home](README.md) · [Navigation](#navigation) · [Start here](#start-here) · [Keybindings](#keybindings) · [Troubleshooting](#troubleshooting) · [Updating this manual](#updating-this-manual)
+
+**Reading in Neovim?** Press `Esc`, put the cursor on a link label and type `gf` (g then f). Type `gb` to come back. Try it on [Swift snippets](#swift-snippets).
+
+## Navigation
+
+From this checkout, run `nix run . -- MANUAL.md` or open it with `:edit MANUAL.md`. Use these shortcuts in Normal mode.
+
+### Following links and finding sections
+
+| Keys | Action |
+| --- | --- |
+| `gf` | Follow an inline Markdown link from its label or destination. A section link jumps to its heading, a file link opens relative to the document, and HTTP or HTTPS links open in your browser. On a plain filename, use Neovim’s usual file lookup. |
+| `gb` or `Ctrl-o` | Go back to the previous jump, including the line you followed a link from. |
+| `Ctrl-i` | Go forward in the jump list. Many terminals send the same keycode for Tab. |
+| `]]` / `[[` | Jump to the next / previous Markdown heading. |
+| `/Swift` then `Enter` | Search this document. Use `n` / `N` to repeat forward / backward. |
+| `gg` / `G` | Go to the first / last line. |
+| `gx` | Open a URL under the cursor with the system handler. For a Markdown label, use `gf`. |
+
+**Walkthrough.** In [the README](README.md), put the cursor on **Python** in the top row and type `gf`. You should land on [Python](#python) in this file. Type `gb` to return to that same README link. In Neovim’s own `:help` pages, follow a help tag with `Ctrl-]` and return with `Ctrl-t`.
+
+### Moving around a project
+
+| Task | Quick keys | Full reference |
+| --- | --- | --- |
+| Find a file or search its contents | `Space Space` / `Space /` | [Telescope](#telescope) |
+| Browse a directory and close it | `-` / `Space qq` | [Oil](#oil) |
+| List buffers or switch to the previous one | `Space b` / `_` | [Movement and editing](#movement-and-editing) |
+| Jump to a definition or list references | `gd` / `gr` | [Language tools](#language-tools) |
+| Mark a frequent file or open the list | `Space ha` / `Space hm` | [Harpoon](#harpoon) |
+| Split horizontally or vertically | `Space sh` / `Space sv` | [Splits and terminal](#splits-and-terminal) |
+| Change split focus | `Alt-Shift-h/j/k/l` for left, down, up, right | [Window controls](#splits-and-terminal) |
+| Switch tabs | `Space ts` / `Space tp` | [Tabs](#tabs) |
+
+## Quick questions
 
 **Want predictions as you type?** Try [Codex predictions](#automatic-inline-completion) with your ChatGPT login or [GitHub Copilot](#github-copilot).
 **Want a better name?** Use [Space ar](#codex-and-claude) to ask a model, or [Space cr](#language-tools) to supply the name yourself.
@@ -35,6 +70,7 @@ Check the definition and use before saving with `:w`. All these steps work with 
 
 | Task | Where to look |
 | --- | --- |
+| Follow links, jump back or find a heading | [Navigation](#navigation) · [Reading Markdown](#following-links-and-finding-sections) |
 | Predict code, accept part of a suggestion, propose a name | [Automatic suggestions](#automatic-inline-completion) · [Codex and Claude](#codex-and-claude) · [tmux](#tmux-handoff) |
 | Choose a completion or advance a snippet | [Tab priority](#tab-priority) · [Completion keys](#completion-keys) |
 | Jump, inspect types, rename, fix or format | [Language tools](#language-tools) · [Python](#python) · [Swift](#swift) · [Swift snippets](#swift-snippets) |
@@ -337,7 +373,7 @@ Use the first four marks for files you switch between repeatedly. These slots be
 | Visual | `Space p` | Replace the selection without overwriting the paste register with the removed text. |
 | Normal / Visual / Select | `Space d` | Delete to the black-hole register. In Normal mode follow with a motion, e.g. `Space diw` deletes the inner word. |
 | Normal | `Space x` | Run `chmod +x` on the current file. This changes filesystem permissions. |
-| Normal, initial buffer only | `gf` | A legacy buffer mapping calls Obsidian's file handler. Obsidian is disabled, so this can fail. Use `:normal! gf` to bypass the mapping. |
+| Normal | `gf` | [Follow a Markdown link](#following-links-and-finding-sections) or open the file under the cursor. Use `:normal! gf` to force ordinary file lookup. |
 
 **Other defaults.** The editor shows absolute and relative line numbers, keeps eight lines of scroll context where possible, uses persistent undo, searches incrementally and enables US English spelling.
 Use `]s` / `[s` for spelling issues, `z=` for suggestions and `:setlocal nospell` to turn checking off in this buffer (built-in).
@@ -396,7 +432,7 @@ A tab is a window layout. The top buffer line lists open files. Use [Telescope b
 | Formatting has no effect | Check `:ConformInfo`, formatter availability and `:messages`. Try the entire buffer before testing a range. |
 | Live grep fails | Run `:echo executable('rg')`. If it returns 0, put ripgrep on PATH before launching Neovim. |
 | An Alt or Cmd key disappears in tmux | Try it outside tmux. In Insert mode press `Ctrl-v` then the chord to see what reaches Neovim. Undo any inserted text. Try the [built-in alternatives](#splits-and-terminal). |
-| Help or file navigation opens the wrong thing | [Space sh](#telescope) is a split. [Oil](#oil) overrides `_` and `Ctrl-p` locally. For the legacy `gf` shortcut see [movement](#movement-and-editing). |
+| Help or file navigation opens the wrong thing | [Space sh](#telescope) is a split. [Oil](#oil) overrides `_` and `Ctrl-p` locally. For [Markdown links](#following-links-and-finding-sections), check `:set filetype?` shows `markdown` and `:verbose nmap gf` shows the buffer mapping. |
 
 ### Inspect a mapping
 
@@ -422,6 +458,7 @@ For example, compare `:verbose nmap <C-p>` in a Python file and an Oil buffer.
 | Change | Edit |
 | --- | --- |
 | Package variants, platforms and flake inputs | [flake.nix](flake.nix) · [flake.lock](flake.lock) |
+| Markdown link navigation | [markdown.lua](config/markdown.lua) |
 | Core options, theme, Oil, movement, tabs, terminal Esc | [default.nix](config/default.nix) |
 | Menu, signature help, completion priority and snippet loading | [completion.nix](config/completion.nix) · [Swift snippets](config/snippets/swift.snippets) |
 | Servers, diagnostics, Tree-sitter and formatting | [lsp.nix](config/lsp.nix) |

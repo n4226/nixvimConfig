@@ -64,6 +64,32 @@ def complete(prefix, label, expected, *, inside_call=False):
     n.input("<Esc>")
 
 
+def navigation_checks(repo):
+    # Use the checked-in links from a different cwd. No browser or network needed.
+    n.command("edit " + n.funcs.fnameescape(str(repo / "README.md")))
+    assert n.funcs.search("Python", "w")
+    origin = n.current.window.cursor
+    n.input("gf")
+    wait_for(lambda: n.current.line == "### Python")
+    assert Path(n.current.buffer.name) == repo / "MANUAL.md"
+    n.input("gb")
+    wait_for(lambda: Path(n.current.buffer.name) == repo / "README.md")
+    assert n.current.window.cursor == origin
+    n.command("edit " + n.funcs.fnameescape(str(repo / "MANUAL.md")))
+    n.input("gg")
+    wait_for(lambda: n.current.window.cursor[0] == 1)
+    assert n.funcs.search("Swift snippets", "W")
+    origin = n.current.window.cursor
+    n.input("gf")
+    wait_for(lambda: n.current.line == "### Swift snippets")
+    n.input("gb")
+    wait_for(lambda: n.current.window.cursor == origin)
+    n.input("]]")
+    wait_for(lambda: n.current.line == "## Navigation")
+    n.input("[[")
+    wait_for(lambda: n.current.line == "# Nixvim manual")
+
+
 def python_checks():
     Path("pyproject.toml").touch()
     open_file(
@@ -264,7 +290,8 @@ def swift_checks():
 
 if __name__ == "__main__":
     editor = str(Path(sys.argv[1]).resolve())
-    peer = Path(__file__).with_name("fake_codex.py").read_text()
+    repo = Path(__file__).resolve().parents[1]
+    peer = (repo / "tests/fake_codex.py").read_text()
     with tempfile.TemporaryDirectory() as root:
         os.chdir(root)
         os.environ.pop("NVIM_CODEX_AUTO", None)
@@ -275,6 +302,7 @@ if __name__ == "__main__":
         os.environ["PATH"] = root + os.pathsep + os.environ["PATH"]
         n = pynvim.attach("child", argv=[editor, "--embed", "--headless", "-i", "NONE"])
         try:
+            navigation_checks(repo)
             python_checks()
             agent_checks()
             prediction_checks()
