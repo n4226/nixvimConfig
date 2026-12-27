@@ -1,0 +1,419 @@
+# Nixvim manual
+
+[Project home](README.md) · [Start here](#start-here) · [Keybindings](#keybindings) · [Troubleshooting](#troubleshooting) · [Updating this manual](#updating-this-manual)
+
+**Want predictions as you type?** Start the [Copilot package](#automatic-inline-completion).
+**Want a better name?** Use [Space ar](#codex-and-claude) to ask a model, or [Space cr](#language-tools) to supply the name yourself.
+**Want an agent to change several files?** Copy a [file and line range](#tmux-handoff) into its pane.
+
+## Start here
+
+This is a Neovim configuration built by [Nixvim](flake.nix). Use Nix with flakes and `nix-command` enabled.
+Run these examples from the config checkout. The first `.` selects this flake. The `.` after `--` opens the current directory.
+Substitute a file such as `src/main.py` or `Sources/App.swift` for that last argument.
+For the right project working directory, start in your project and use the absolute path to the flake instead of the first `.`.
+
+| Goal | Command from this checkout | Credentials |
+| --- | --- | --- |
+| Local completion | `nix run . -- .` | None for completion |
+| Automatic AI suggestions | `nix run .#copilot -- .` | GitHub Copilot access and `:Copilot setup` |
+| Local completion plus explicit Codex requests | `NVIM_AGENT=codex nix run . -- .` | Signed-in Codex CLI on PATH |
+| Local completion plus explicit Claude requests | `NVIM_AGENT=claude nix run . -- .` | Signed-in Claude Code CLI on PATH |
+| Automatic suggestions plus explicit requests | `NVIM_AGENT=codex nix run .#copilot -- .` | Both providers. Substitute `claude` if preferred. |
+
+**Privacy.** The default package omits Copilot. Unset `NVIM_AGENT` to disable both CLI shortcuts.
+With Copilot enabled, the plugin can send code context while you type. CLI shortcuts send [nearby text](#what-leaves-the-editor) on request.
+Choose the default package without an agent for files that must stay local. Signing into one provider does not grant access to another.
+
+**First minute.** Open a Python file. Type `city = "Boston"`, then start a new line with `city.upp`.
+Highlight `upper` with `Ctrl-n`, read its documentation, then press `Tab`.
+Press `Esc`, put the cursor on `city` and type `Space cr`. Enter `destination` and press `Enter`.
+Check the definition and use before saving with `:w`. All these steps work with the default package.
+
+## Keybindings
+
+| Task | Where to look |
+| --- | --- |
+| Predict code, accept part of a suggestion, propose a name | [Automatic suggestions](#automatic-inline-completion) · [Codex and Claude](#codex-and-claude) · [tmux](#tmux-handoff) |
+| Choose a completion or advance a snippet | [Tab priority](#tab-priority) · [Completion keys](#completion-keys) |
+| Jump, inspect types, rename, fix or format | [Language tools](#language-tools) · [Python](#python) · [Swift](#swift) · [Swift snippets](#swift-snippets) |
+| Search files, commands, symbols or Git history | [Telescope](#telescope) · [Git and undo](#git-and-undo) |
+| Browse directories, mark files or switch buffers | [Oil](#oil) · [Harpoon](#harpoon) · [Movement and editing](#movement-and-editing) |
+| Organize the screen | [Splits and terminal](#splits-and-terminal) · [Tabs](#tabs) |
+| Check a mapping, resolve a conflict or edit the config | [Troubleshooting](#troubleshooting) · [Source index](#source-index) · [Checks](#checks) |
+
+### Reading the keys
+
+- `Space` is the leader. Type `Space cr` as Space, then lowercase c, then lowercase r. `Space Space` means two taps. Capitalization matters.
+- `Ctrl-x Ctrl-a` means two chords in order. `Alt-J` means hold Alt and Shift while pressing j. `Cmd` is the macOS Command key. `Esc [ j` means three successive characters sent by a terminal mapping.
+- **Normal** is the default in tables unless noted. Press `Esc` to leave Insert mode. `i` starts inserting and `a` inserts after the cursor. Use `v` for a Visual selection or `V` for whole lines. Snippet placeholders can use Select mode.
+- The tables document bindings defined in this repository. Entries marked **plugin** or **built-in** are useful inherited controls. Installed plugins can add other buffer-specific mappings. Use `Space sk` or [inspect a mapping](#inspect-a-mapping) for the live list.
+
+## AI and tmux
+
+Use one automatic provider for fast in-place predictions. Keep project planning, chat, cross-file edits and test runs in the separate agent pane. You can leave `NVIM_AGENT` unset and still use Copilot and the tmux shortcut.
+
+### Automatic inline completion
+
+1. Start `nix run .#copilot -- .`. The package includes the pinned [copilot.vim](config/copilot.nix) plugin, its server and Node. No separate npm install is needed.
+2. Run `:Copilot setup` and complete the browser sign-in. Open a Python or Swift file and run `:Copilot status` **in that buffer**.
+3. In Insert mode, type a comment describing a function, start the function and pause. Look for faint text at the cursor. Wait for a useful suggestion, accept a portion or keep typing. Suggestions are probabilistic.
+4. Try `:Copilot disable` to stop automatic suggestions for the session. Use `:Copilot enable` to resume. `:Copilot signout` disconnects the account. Run the default package to omit the plugin entirely.
+
+Automatic suggestions are configured for **Python and Swift**. Local completion remains available.
+The default package can also show faint text from the local completion menu. The Copilot variant turns off that local preview to avoid drawing it over the model prediction.
+
+| Insert key | What it does in the Copilot package |
+| --- | --- |
+| `Tab` | Accept the displayed suggestion when it wins [Tab priority](#tab-priority). |
+| `Ctrl-e` | Close the local menu, dismiss Copilot and cancel any manual suggestion. |
+| `Alt-Right` | Accept the next word only. **Plugin** |
+| `Ctrl-Alt-Right` | Accept the next line only. Use when a suggestion is visible. **Plugin** |
+| `Alt-]` / `Alt-[` | Cycle forward / backward through alternatives if available. **Plugin** |
+| `Alt-\` | Explicitly request a Copilot suggestion. This can work even when automatic suggestions are disabled. **Plugin** |
+| `Ctrl-]` | Dismiss the Copilot suggestion. **Plugin** |
+
+Run `:Copilot panel` to browse up to ten alternatives and press `Enter` there to accept one.
+The plugin sets its own keys only when available. Terminals and tmux can consume modified arrows. Check `:verbose imap <M-Right>`.
+See `:help copilot` and the [pinned plugin manual](https://github.com/github/copilot.vim/blob/a12fd5672110c8aa7e3c8419e28c96943ca179be/doc/copilot.txt).
+
+### Codex and Claude
+
+`NVIM_AGENT` chooses **one CLI** for the following actions in either package. Install the CLI, sign in separately and start Neovim from a shell that can find it.
+The shortcut starts a new process for each request. It does not reuse a running tmux conversation or invoke a CLI on every pause.
+
+| Mode | Key | What happens |
+| --- | --- | --- |
+| Insert | `Ctrl-x Ctrl-a` | Ask for code at the cursor. Wait for the inline preview without moving. |
+| Insert | `Tab` | Insert the entire current manual preview. Until then, the buffer is unchanged. |
+| Insert | `Ctrl-e` | Cancel the pending job or remove the preview. Moving, typing or leaving Insert mode also invalidates stale suggestions. |
+| Normal | `Space ar` | Ask for one clearer identifier under the cursor. Edit the proposed name, press `Enter` to run LSP rename or `Esc` to cancel. Requires a rename-capable server. |
+| Normal | `Space cr` | Use the ordinary language server rename prompt directly. No AI request. |
+
+For example, put the cursor on `x` in `x = average(scores)` and press `Space ar`. A proposal might be `mean_score`.
+Review it before pressing `Enter`. The language server determines which references change. Review the buffers and save the changes you want.
+
+### What leaves the editor
+
+[The CLI integration](config/inline_agent.lua) sends the filetype and a window of up to 20 lines above, the current line marked with `<CURSOR>` and 10 below. Rename also includes the word under the cursor. This can include unsaved text and secrets.
+It declines prompts over 16,000 bytes, requests up to eight lines for completion, rejects responses over 4,000 bytes and times out after 30 seconds.
+The eight-line request is guidance to the model. Invalid identifiers, empty responses and fenced code are rejected.
+
+Codex uses ephemeral, read-only execution. Claude Code runs with built-in tools disabled, strict MCP configuration and no session persistence. CLI settings and project context can still matter. These limits apply to the explicit requests. Copilot has its own context collection and account policies.
+
+### tmux handoff
+
+| Mode | Key | Example result |
+| --- | --- | --- |
+| Normal | `Space cy` | `src/stats.py:12` |
+| Visual | `Space cy` | `src/stats.py:12-24`, including both end lines |
+
+1. Save edits that the agent needs to read from disk. Select the relevant lines with `V` and a motion.
+2. Press `Space cy`. This replaces the unnamed Neovim register and, when inside tmux with `tmux` on PATH, loads the paste buffer. It copies a location only.
+3. Switch panes yourself, paste with your tmux prefix followed by `]`, then type the task and send it when ready. The default tmux prefix is `Ctrl-b`. Use the same working directory in both panes so relative paths resolve.
+4. Return to Neovim. Use `:checktime` to check for disk changes. Review with [Git tools](#git-and-undo) before keeping the edits. Resolve any unsaved local changes first.
+
+Outside tmux, paste from the unnamed register with `p`. If tmux reports a failure, run `tmux show-buffer` in the shell and check `:pwd` in Neovim.
+
+### Other options
+
+| Desired behavior | Practical fit for this configuration |
+| --- | --- |
+| Automatic code at the cursor | Already available through Copilot. This is the simplest starting point. |
+| Rewrite a selection from a short instruction | A useful next addition would show a diff with accept and reject controls. [CodeCompanion](https://github.com/olimorris/codecompanion.nvim) offers inline transformations. For now use the tmux handoff. |
+| Predict the next edit elsewhere in the file | [Sidekick](https://github.com/folke/sidekick.nvim) supports Copilot next-edit suggestions. It requires Neovim 0.11.2 or later and Copilot LSP setup. This flake currently builds 0.10.2. Plan an upgrade and retest Tab before adding it. |
+| Local model predictions | [llama.vim](https://github.com/ggml-org/llama.vim) supports local fill-in-the-middle completion. It needs a model server and a plan for sharing Tab with snippets. |
+
+These additional plugins are not installed. [Back to keybindings](#keybindings)
+
+## Completion and snippets
+
+### Tab priority
+
+In Insert or Select mode, **the first matching action wins**.
+
+1. Insert a valid [manual CLI preview](#codex-and-claude).
+2. Confirm an explicitly selected completion menu item.
+3. Expand a matching LuaSnip trigger or jump to the next field of the active snippet.
+4. Accept a visible Copilot prediction in the [optional package](#automatic-inline-completion).
+5. Confirm the first item in a visible menu.
+6. Fall through to the usual Tab action, typically indentation.
+
+If both a prediction and the menu are visible, use `Ctrl-n` then `Tab` to choose the highlighted menu item, or `Ctrl-y` for the menu choice without a prior selection.
+If Tab advances a placeholder, finish the snippet first.
+
+### Completion keys
+
+| Mode | Key | Action |
+| --- | --- | --- |
+| Insert / Select | `Tab` | Accept or advance according to [Tab priority](#tab-priority). |
+| Insert / Select | `Shift-Tab` | Jump to the previous local snippet field, otherwise move up in a visible menu, otherwise fall through. |
+| Insert | `Ctrl-n` / `Ctrl-p` | Highlight next / previous item without inserting it. |
+| Insert | `Enter` | Confirm an explicit choice. With no selection, start a new line. |
+| Insert | `Shift-Enter` | Confirm in replacement mode, selecting the first item if needed. Some terminals send plain Enter. |
+| Insert | `Ctrl-y` | Confirm the selected menu item or the first entry. |
+| Insert | `Ctrl-Space` / `Ctrl-x Ctrl-o` | Open completion manually. Try the second key sequence if tmux or the OS captures the first. |
+| Insert | `Ctrl-f` / `Ctrl-d` | Scroll completion documentation forward / backward by four lines. |
+| Insert | `Ctrl-e` | Abort the menu and dismiss or cancel AI suggestions. |
+| Insert | `Ctrl-x Ctrl-a` | Request a [manual AI suggestion](#codex-and-claude). |
+
+Menu labels identify the source. **[LSP]** uses a language server, **[Path]** completes filesystem paths, **[Snippet]** expands templates and **[Buffer]** suggests words from the buffer.
+Snippets start matching after two characters. Buffer words are a fallback after four. The menu shows up to ten items.
+Signature help can appear while typing a call. It yields to the menu so documentation stays readable.
+
+## Language tools
+
+These Normal-mode shortcuts are registered when an LSP client attaches, except the independently configured inlay and formatting keys. Available operations depend on the server for the current file.
+
+| Key | Action |
+| --- | --- |
+| `gd` / `gD` | Go to definition / declaration. |
+| `gI` / `gT` | Find implementations / go to type definition. |
+| `gr` | List references to the symbol under the cursor. |
+| `K` | Show hover information, often documentation or type details. |
+| `Ctrl-k` | Show signature help for the current call. |
+| `Space cw` | Query symbols across the workspace. |
+| `Space cr` | Rename the symbol using a name you provide. See also [Space ar](#codex-and-claude). |
+| `Space ca` | Request code actions, such as an available quick fix. |
+| `Space ci` | Toggle inlay hints in this buffer when the server provides them. |
+| `Space cd` | Show diagnostics for the current line in a floating window. |
+| `[d` / `]d` | Go to the previous / next diagnostic. |
+| `Space mp` | Format with Conform. Also works in Visual mode for a range where supported. Three-second timeout. |
+
+Formatting runs on demand. Review the result before saving. `:ConformInfo` shows which formatter will run.
+For a quick type-checking exercise in Python, write `count: int = "two"`, wait for the diagnostic, then use `Space cd`.
+Press `gb` after a jump to return to the previous location.
+
+### Python
+
+[BasedPyright and Ruff](config/lsp.nix) ship with the editor. BasedPyright provides standard type checking for open files, hover, navigation, auto-import completions and renaming.
+Ruff owns linting and unused import reports. `Space mp` sorts imports with Ruff, then runs the Ruff formatter.
+
+Open the file inside its project. If the detected project root contains an executable `.venv/bin/python`, it wins over `$VIRTUAL_ENV/bin/python`.
+Otherwise the server uses its normal interpreter discovery. For a session override try `:PyrightSetPythonPath /absolute/path/to/python`.
+Use `:LspInfo` to check the project root and both clients. An auto-import completion may also add an import near the top of the file.
+
+### Swift
+
+Neovim uses `sourcekit-lsp` from PATH, falling back to `xcrun sourcekit-lsp` if available.
+On macOS check `xcrun --find sourcekit-lsp`. On Linux check `command -v sourcekit-lsp`.
+For formatting, put `swift-format` on PATH. Conform can fall back to LSP formatting when the formatter is missing and the server supports it.
+
+- **SwiftPM** — open a file in the package containing `Package.swift` and run `swift build` at the package root to populate the index.
+- **Xcode** — build your scheme with the intended SDK. For a project that needs build settings outside Xcode, configure [xcode-build-server](https://github.com/SolaWing/xcode-build-server) and check for `buildServer.json`.
+- **Standalone file** — completion can work with limited project navigation. Try `let city = "Kyoto"`, then `city.upperc` and select `uppercased`.
+
+Swift buffers use two-space indentation. Type `funca`, press `Tab`, enter `loadTrip`, press `Tab`, enter `id: Int`, press `Tab`, enter `-> Trip ` including the trailing space and press `Tab` to reach the body.
+
+### Swift snippets
+
+These are the ten triggers in [swift.snippets](config/snippets/swift.snippets). Expand with `Tab` in Insert mode. The bundled friendly-snippets collection provides additional templates.
+
+| Trigger | Expansion and field order |
+| --- | --- |
+| `pub` / `priv` | Insert `public ` / `private ` and place the cursor after the space. |
+| `if` | Condition → body → after the closing brace. |
+| `ifl` | `if let` binding → expression → body → end. |
+| `ifcl` | `if case let` pattern → expression → body → end. |
+| `func` | Function name → parameters → optional return clause → body. |
+| `funca` | Same fields with `async` before the return clause. |
+| `guard` / `guardl` | `guard` / `guard let` condition → `else` body → end. |
+| `main` | `@main` public struct name, initially `App` → static main body → end. |
+
+### Other languages
+
+The config also starts `lua_ls` for Lua and `clangd` for C-family projects. SourceKit is enabled for Swift, Objective-C and Objective-C++.
+Conform looks for `nixfmt` for Nix and `clang-format` for C++. Check `:ConformInfo` for executable availability.
+Tree-sitter provides highlighting and indentation, plus up to two lines of enclosing context. The flake supplies its grammars.
+
+[Back to keybindings](#keybindings)
+
+## Telescope
+
+All keys here start in Normal mode. Telescope searches from the working directory unless the picker selects a different scope.
+Use `:pwd` to check where you are. Live grep requires `rg` (ripgrep) on PATH. Git pickers require Git and a repository.
+
+| Key | Picker |
+| --- | --- |
+| `Space Space` / `Space ff` | Find files by name. |
+| `Ctrl-p` | Find Git files. In Insert mode the same chord selects the previous completion. |
+| `Space /` | Search file contents with live grep. |
+| `Space b` / `Space fb` | List open buffers. |
+| `Space fr` | Recent files. |
+| `Space sb` | Fuzzy search lines in this buffer. |
+| `Space gc` / `Space gs` | Git commits / Git status. |
+| `Space :` / `Space sc` | Command history. |
+| `Space sC` | Available commands. |
+| `Space sk` | Search mappings by key or description. |
+| `Space sm` / `Space sM` | Marks / system manual pages. |
+| `Space sH` | Highlight groups. |
+| `Space sR` | Resume the previous picker. |
+| `Space uC` | Preview and select a colorscheme. |
+
+**Help lookup.** `Space sh` is declared by both Telescope and [splits](#splits-and-terminal).
+The split mapping wins in the built editor. Use `:Telescope help_tags` for searchable help or `:help topic` for a specific topic.
+
+**Inside a picker** (plugin defaults), type to filter. Use `Ctrl-n` / `Ctrl-p` to move, `Enter` to choose, `Ctrl-x` / `Ctrl-v` to open in a horizontal / vertical split, `Ctrl-t` to open in a tab and `Ctrl-c` to cancel from Insert mode. Press `Esc` to enter Normal mode in the picker, then `?` for its own keys.
+
+## Oil
+
+In a file, press `-` to open the parent directory in the current window. Dotfiles are visible by default.
+Oil lets you edit names and paths like text. **Writing an Oil buffer can rename, move or delete real files.** Review the operation list before confirming.
+
+| Key in Oil | Action |
+| --- | --- |
+| `Space qq` | Close Oil and return to the original buffer. This is the custom Oil binding. |
+| `Enter` / `-` / `_` | Open entry / go to parent / open Neovim's working directory. |
+| `Ctrl-s` / `Ctrl-h` / `Ctrl-t` | Open vertically / horizontally / in a new tab. |
+| `Ctrl-p` / `Ctrl-l` / `Ctrl-c` | Toggle preview / refresh / close Oil. |
+| `g.` / `gs` | Toggle hidden entries / change the sort order. |
+| `gx` / `g\` | Open externally / switch between the directory and its trash view. |
+| Backtick / `~` | Set working directory globally / for this tab. |
+| `g?` | Show Oil's current mappings. All rows after `Space qq` are plugin defaults. |
+
+## Harpoon
+
+Use the first four marks for files you switch between repeatedly. These slots belong to Harpoon and are separate from tabs and the buffer line.
+
+| Key | Action |
+| --- | --- |
+| `Space ha` | Add the current file. |
+| `Space hm` | Toggle the quick menu to inspect or reorder marks. |
+| `Space h1` / `Space h2` / `Space h3` / `Space h4` | Jump directly to slot 1 / 2 / 3 / 4. |
+
+## Movement and editing
+
+| Mode | Key | Action |
+| --- | --- | --- |
+| Normal, Visual, Select, operator-pending | `-` | Open Oil. Inside Oil this goes up one directory. |
+| Normal | `_` / `Esc [ _` | Switch to the alternate buffer (`:b#`). Inside Oil, `_` opens the working directory. |
+| Normal | `gb` | Jump back in the jump list (`Ctrl-o`), including across file navigation. |
+| Normal | `Alt-o` / `Esc [ o` | Toggle counterpart header and implementation with `:Ouroboros`. The command loads in C and C++ buffers. |
+| Normal / Visual / Select | `Cmd-j` / `Alt-j` / `Esc [ j` | Move half a page down and center the cursor. |
+| Normal / Visual / Select | `Cmd-k` / `Alt-k` / `Esc [ k` | Move half a page up and center the cursor. |
+| Normal | `n` / `N` | Repeat search in the same / opposite direction and recenter. |
+| Visual / Select | `J` / `K` | Move selected lines down / up one line, reindent and reselect. |
+| Visual | `Space p` | Replace the selection without overwriting the paste register with the removed text. |
+| Normal / Visual / Select | `Space d` | Delete to the black-hole register. In Normal mode follow with a motion, e.g. `Space diw` deletes the inner word. |
+| Normal | `Space x` | Run `chmod +x` on the current file. This changes filesystem permissions. |
+| Normal, initial buffer only | `gf` | A legacy buffer mapping calls Obsidian's file handler. Obsidian is disabled, so this can fail. Use `:normal! gf` to bypass the mapping. |
+
+**Other defaults.** The editor shows absolute and relative line numbers, keeps eight lines of scroll context where possible, uses persistent undo, searches incrementally and enables US English spelling.
+Use `]s` / `[s` for spelling issues, `z=` for suggestions and `:setlocal nospell` to turn checking off in this buffer (built-in).
+Neovim 0.10 provides `gcc` for line comments and Visual `gc` for a selection.
+Auto-pairs handles brackets and quotes as you type. Defaults are two spaces with expanded tabs, subject to filetype settings.
+
+## Splits and terminal
+
+These commands act inside Neovim. tmux pane controls are separate.
+
+| Mode | Key | Action |
+| --- | --- | --- |
+| Normal | `Space sh` / `Space sv` | Split horizontally / vertically. |
+| Normal | `Alt-H` / `Alt-J` / `Alt-K` / `Alt-L` | Focus left / below / above / right. Use uppercase letters. |
+| Normal / Terminal | `Alt-P` | Toggle zoom for the current window using `:ZoomWinTabToggle`. |
+| Normal | `Ctrl-w o` / `Ctrl-w Ctrl-o` | ZoomWinTab plugin aliases for zoom. |
+| Terminal | `Esc` | Leave terminal input mode without stopping the shell. Press `i` to type into it again. |
+
+Use `:terminal` to start a shell. Built-in fallbacks are `Ctrl-w s` / `Ctrl-w v` to split and `Ctrl-w h` / `Ctrl-w j` / `Ctrl-w k` / `Ctrl-w l` to move.
+The lowercase `Alt-j` and `Alt-k` shortcuts scroll. The uppercase versions move between windows.
+Command chords and literal escape sequences depend on your terminal settings. This repo does not install terminal or tmux remaps.
+
+## Tabs
+
+A tab is a window layout. The top buffer line lists open files. Use [Telescope buffers](#telescope) to switch files independently of the layout.
+
+| Key | Action |
+| --- | --- |
+| `Space tn` | Open a new tab. |
+| `Space td` | Close the current tab. |
+| `Space ts` / `Space tp` | Move to the next / previous tab. |
+| `Space t` | Prefix for these bindings. Complete it promptly. The standalone mapping sends literal `+tab` and can move the cursor if it times out. |
+
+## Git and undo
+
+| Key or command | Action |
+| --- | --- |
+| `Space gs` / `Space gc` | Open Telescope status / commit history. |
+| `:Git` / `:Gdiffsplit` | Open Fugitive status / compare the current file with the index. |
+| `:Gitsigns preview_hunk` | Preview the change at the cursor. Gitsigns also marks changes in the sign column. |
+| `Space u` | Toggle the undo tree. This can wait briefly for the longer `Space uC` colorscheme binding. |
+| `u` / `Ctrl-r` | Undo / redo (built-in Normal mode). |
+
+[Back to keybindings](#keybindings)
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| I see a menu but no automatic AI text | Run `:echo exists(':Copilot')`. Zero means this session has no Copilot command. Start the [optional package](#automatic-inline-completion), then check `:set filetype?` and `:Copilot status`. |
+| I set `NVIM_AGENT` and nothing appeared | This variable enables [explicit requests](#codex-and-claude). Check `:echo $NVIM_AGENT`, `:echo executable('codex')` or `:echo executable('claude')` and CLI login in the launching shell. Try `Ctrl-x Ctrl-a` and pause. |
+| Tab chose a different completion | Check [Tab priority](#tab-priority). Use `Ctrl-y` to pick from the menu or `Ctrl-e` to clear suggestions. |
+| No methods, rename or diagnostics | Check `:set filetype?`, `:LspInfo` and `:CmpStatus`. Verify the [Python interpreter](#python) or [Swift toolchain](#swift). A server may support only some operations. |
+| Formatting has no effect | Check `:ConformInfo`, formatter availability and `:messages`. Try the entire buffer before testing a range. |
+| Live grep fails | Run `:echo executable('rg')`. If it returns 0, put ripgrep on PATH before launching Neovim. |
+| An Alt or Cmd key disappears in tmux | Try it outside tmux. In Insert mode press `Ctrl-v` then the chord to see what reaches Neovim. Undo any inserted text. Try the [built-in alternatives](#splits-and-terminal). |
+| Help or file navigation opens the wrong thing | [Space sh](#telescope) is a split. [Oil](#oil) overrides `_` and `Ctrl-p` locally. For the legacy `gf` shortcut see [movement](#movement-and-editing). |
+
+### Inspect a mapping
+
+Run these in the affected buffer. Enter Insert mode once first to initialize completion mappings, then press `Esc`.
+A space in a mapping query can be written as `<Space>`. Use `:messages` for recent errors.
+
+```vim
+:verbose nmap <Space>sh
+:verbose nmap gf
+:verbose imap <Tab>
+:verbose imap <C-x><C-a>
+:verbose imap <M-Right>
+:verbose xmap <Space>cy
+:verbose smap <S-Tab>
+:verbose tmap <Esc>
+```
+
+The commands inspect Normal, Insert, Visual, Select and Terminal mappings. A buffer-local mapping can override a global mapping.
+For example, compare `:verbose nmap <C-p>` in a Python file and an Oil buffer.
+
+## Source index
+
+| Change | Edit |
+| --- | --- |
+| Package variants, platforms and flake inputs | [flake.nix](flake.nix) · [flake.lock](flake.lock) |
+| Core options, theme, Oil, movement, tabs, terminal Esc | [default.nix](config/default.nix) |
+| Menu, signature help, completion priority and snippet loading | [completion.nix](config/completion.nix) · [Swift snippets](config/snippets/swift.snippets) |
+| Servers, diagnostics, Tree-sitter and formatting | [lsp.nix](config/lsp.nix) |
+| Copilot version, Node and automatic filetypes | [copilot.nix](config/copilot.nix) |
+| CLI commands, prompt, cancellation, rename and tmux | [inline_agent.lua](config/inline_agent.lua) · [agent.nix](config/agent.nix) |
+| Picker bindings, marks and window layout | [telescope.nix](config/telescope.nix) · [harpoon.nix](config/harpoon.nix) · [split_cmds.nix](config/split_cmds.nix) |
+| Moving lines, registers, chmod, undo and Git | [convienience_keymaps.nix](config/convienience_keymaps.nix) · [undotree.nix](config/undotree.nix) · [git.nix](config/git.nix) |
+| Buffer line, spelling and disabled notes plugin | [bufferline.nix](config/bufferline.nix) · [spellcheck.nix](config/spellcheck.nix) · [obsidian.nix](config/obsidian.nix) |
+
+## Checks
+
+From the checkout, with Nix flakes enabled, run the checks relevant to your change.
+
+```sh
+python3 tests/manual.py
+nix flake check
+nix build .#default
+nix build .#copilot --out-link result-copilot
+uv run --with pynvim python tests/editor.py ./result/bin/nvim --swift
+```
+
+Omit `--swift` on hosts without a Swift toolchain. The [editor test](tests/editor.py) creates temporary files, uses real language servers and simulates CLI responses.
+It checks completion, Tab, diagnostics, import sorting, formatting, suggestions, stale results and rename confirmation. It does not test authenticated model quality.
+
+For a live provider check, use a disposable example containing no sensitive code.
+Try the [Copilot exercise](#automatic-inline-completion) in both Python and Swift. Verify partial acceptance and dismissal, then switch to a Markdown buffer and check `:Copilot status`.
+For each CLI you use, verify [preview, cancellation and rename](#codex-and-claude) with that provider selected. Check the copied range with `tmux show-buffer`.
+
+## Updating this manual
+
+This Markdown file is the editable reference. Keep the [README](README.md) short and link here for details.
+
+1. Update the table for the affected mode, including any conflicting bindings, provider requirements and fallback. Keep the key itself in backticks in a table cell. List aliases separately in the same cell.
+2. If a heading changes, update links here and in the README. Use relative source paths so links work on a PR branch.
+3. Run [the checks](#checks). The [manual checker](tests/manual.py) checks local links, headings and coverage of recognizable key declarations and Swift triggers. It cannot determine effective runtime priority. Inspect the live mapping in the affected mode and buffer.
+4. Include a short reproducible example in the PR and say which providers and platforms you actually tested.
+
+[Back to keybindings](#keybindings) · [Back to start](#nixvim-manual)
