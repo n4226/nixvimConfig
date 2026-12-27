@@ -6,7 +6,7 @@
 
 ## Navigation
 
-From this checkout, run `nix run . -- MANUAL.md` or open it with `:edit MANUAL.md`. Use these shortcuts in Normal mode.
+After pulling changes, start a new editor from the checkout with `nix run .#default -- MANUAL.md`. This runs the local configuration. Pulling alone leaves existing sessions and installed copies of `nvim` unchanged. Use these shortcuts in Normal mode.
 
 ### Reading Markdown
 
@@ -447,6 +447,20 @@ A tab is a window layout. The top buffer line lists open files. Use [Telescope b
 | Live grep fails | Run `:echo executable('rg')`. If it returns 0, put ripgrep on PATH before launching Neovim. |
 | An Alt or Cmd key disappears in tmux | Try it outside tmux. In Insert mode press `Ctrl-v` then the chord to see what reaches Neovim. Undo any inserted text. Try the [built-in alternatives](#splits-and-terminal). |
 | Help or file navigation opens the wrong thing | [Space sh](#telescope) is a split. [Oil](#oil) overrides `_` and `Ctrl-p` locally. For [Markdown links](#following-links-and-finding-sections), check `:set filetype?` shows `markdown` and `:verbose nmap gf` shows the buffer mapping. |
+
+### Markdown looks unchanged
+
+In the affected window, press `Esc` and run these commands.
+
+```vim
+:echo &filetype exists(':RenderMarkdown')
+:verbose nmap <Space>mr
+:RenderMarkdown toggle
+```
+
+- Expect `markdown 2`. A zero means the renderer command is missing. Compare `:echo v:progpath` with a fresh `nix run .#default -- MANUAL.md` from the checkout. If you use a Nix profile or Home Manager, update the package that supplies your usual editor.
+- The mapping should show `<Cmd>RenderMarkdown toggle<CR>`. If the direct command works, check the mapping in this Markdown buffer and press Space, m, r in sequence.
+- If the command runs but the view stays raw, check `:messages` and `:checkhealth render-markdown`. The renderer skips diff windows and horizontally scrolled views. Try `gg0` in a regular window and `:RenderMarkdown enable`.
 
 ### Inspect a mapping
 

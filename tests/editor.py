@@ -64,6 +64,27 @@ def complete(prefix, label, expected, *, inside_call=False):
     n.input("<Esc>")
 
 
+def manual_startup_checks():
+    # A Markdown file passed on the command line loads during editor startup.
+    # Check the real manual before any :edit or filetype changes.
+    assert n.eval("&ft") == "markdown"
+    assert n.funcs.exists(":RenderMarkdown") == 2
+    assert "RenderMarkdown toggle" in n.funcs.maparg(" mr", "n")
+
+    def rendered():
+        return n.exec_lua("""
+            local ns = vim.api.nvim_get_namespaces()["render-markdown.nvim"]
+            return ns and #vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, {limit = 1}) > 0
+        """)
+
+    wait_for(rendered)
+    n.input(" mr")
+    wait_for(lambda: not rendered() and n.eval("&conceallevel") == 2)
+    n.input(" mr")
+    wait_for(rendered)
+    assert not n.eval("&modified")
+
+
 def navigation_checks(repo):
     # Use the checked-in links from a different cwd. No browser or network needed.
     n.command("edit " + n.funcs.fnameescape(str(repo / "README.md")))
@@ -356,8 +377,12 @@ if __name__ == "__main__":
         Path("codex").chmod(0o700)
         Path("claude").symlink_to(sys.executable)
         os.environ["PATH"] = root + os.pathsep + os.environ["PATH"]
-        n = pynvim.attach("child", argv=[editor, "--embed", "--headless", "-i", "NONE"])
+        n = pynvim.attach(
+            "child",
+            argv=[editor, "--embed", "--headless", "-n", "-i", "NONE", str(repo / "MANUAL.md")],
+        )
         try:
+            manual_startup_checks()
             navigation_checks(repo)
             markdown_checks()
             python_checks()
