@@ -68,15 +68,13 @@ def python_checks():
     Path("pyproject.toml").touch()
     open_file(
         "demo.py",
-        ["import sys", "import json
-import os", "x: int='bad'", "title = 'hello'", "print(title)"],
+        ["import sys", "import os", "x: int='bad'", "title = 'hello'", "print(title)"],
         {"basedpyright", "ruff"},
     )
     wait_for(lambda: n.exec_lua("return #vim.diagnostic.get(0) >= 3"))
     n.input(" mp")
     wait_for(
-        lambda: n.current.buffer[0] == "import json
-import os"
+        lambda: n.current.buffer[0] == "import os"
         and 'x: int = "bad"' in n.current.buffer[:]
     )
     complete(".upp", "upper", "print(title.upper())", inside_call=True)
