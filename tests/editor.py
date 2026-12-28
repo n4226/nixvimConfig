@@ -479,6 +479,7 @@ if __name__ == "__main__":
         )
         try:
             manual_startup_checks()
+            n.command("ProjectClear")  # Keep fixture writes in the temporary launch directory.
             navigation_checks(repo)
             markdown_checks()
             python_checks()

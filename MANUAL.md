@@ -45,7 +45,7 @@ The choice applies to open notes and files you open later in this session. Switc
 | List buffers or switch to the previous one | `Space b` / `_` | [Movement and editing](#movement-and-editing) |
 | Jump to a definition or list references | `gd` / `gr` | [Language tools](#language-tools) |
 | Mark a frequent file or open the list | `Space ha` / `Space hm` | [Harpoon](#harpoon) |
-| Split horizontally or vertically | `Space sh` / `Space sv` | [Splits and terminal](#splits-and-terminal) |
+| Split horizontally or vertically | `Space -` / `Space \|` | [Splits and terminal](#splits-and-terminal) |
 | Change split focus | `Alt-Shift-h/j/k/l` for left, down, up, right | [Window controls](#splits-and-terminal) |
 | Switch tabs | `Space ts` / `Space tp` | [Tabs](#tabs) |
 
@@ -303,7 +303,7 @@ These Normal-mode shortcuts are registered when an LSP client attaches, except t
 | `[d` / `]d` | Go to the previous / next diagnostic. |
 | `Space mp` | Format with Conform. Also works in Visual mode for a range where supported. Three-second timeout. |
 
-Formatting runs on demand. Review the result before saving. `:ConformInfo` shows which formatter will run.
+Formatting runs on demand by default. Review the result before saving. `:ConformInfo` shows which formatter will run.
 For a quick type-checking exercise in Python, write `count: int = "two"`, wait for the diagnostic, then use `Space cd`.
 Press `gb` after a jump to return to the previous location.
 
@@ -346,10 +346,79 @@ These are the ten triggers in [swift.snippets](config/snippets/swift.snippets). 
 ### Other languages
 
 The config also starts `lua_ls` for Lua and `clangd` for C-family projects. SourceKit is enabled for Swift, Objective-C and Objective-C++.
-Conform looks for `nixfmt` for Nix and `clang-format` for C++. Check `:ConformInfo` for executable availability.
+Nix uses nil and nixfmt. C/C++ uses clang-format and clangd with background indexing and clang-tidy. Go, Rust, TypeScript, Bash and YAML servers start when their executables are on PATH at startup. Check `:ConformInfo` for executable availability.
 Tree-sitter provides highlighting and indentation, plus up to two lines of enclosing context. The flake supplies its grammars.
 
 [Back to keybindings](#keybindings)
+
+## Projects and actions
+
+Use `Space fp` to return to a project. It opens the last ordinary file you visited, or Oil if there is no readable file. Explicit `nvim .` always opens Oil. Explicit filenames take priority. Lualine displays the active root's name and flags external files. Your shell, other panes, tabs and running processes stay where you left them.
+
+Startup checks the initial path's ancestors. A remembered manual root takes priority, followed by the closest Git worktree (including a .git file) and then the nearest supported project marker. Standalone files and ordinary directories work without a project. Detection stops before your home directory and the filesystem root. Opening another file, a dependency or a definition keeps the project stable. Project changes set the editor working directory for Harpoon, turn off active Codex IDE sharing and pause automatic Codex requests. Re-enable them only in a trusted workspace. Existing buffers stay open. If there are unsaved files you can keep, save or cancel.
+
+Package selection follows the current file inside that root. Markers include pyproject.toml, setup.py, Package.swift, Xcode projects and workspaces, CMakeLists.txt, compile_commands.json, flake.nix, Cargo.toml, go.mod, go.work, package.json and build.zig. Language servers retain their own workspace rules. For example, in a Git monorepo `Space /` searches the repository while `Space f/` searches the nearest Python package. Search falls back to the working directory without a project and refuses a whole-home or filesystem-root search.
+
+| Keys or command | Action |
+| --- | --- |
+| `Space fp` / `:Project` | Pick a pinned or recent project. Also checks up to 40 recent Zoxide directories when available. |
+| `:ProjectRoot` / `:ProjectRoot /path` | Show the root or set a temporary root. Use `:ProjectRoot! /path` to remember a manual boundary. |
+| `:ProjectHere` / `:ProjectHere!` | Use the file's parent or current Oil directory temporarily / remember it. |
+| `:ProjectClear` / `:ProjectDetect` | Return to standalone mode / detect again from here. |
+| `:ProjectPin` / `:ProjectForget` | Toggle a pin / forget local preferences and recent entry after confirmation. Keeps notes and Harpoon marks. Zoxide can still suggest the directory. |
+| `:ProjectSettings` | Toggle formatting, diagnostic lines or pinning. |
+| `Space ph` / `:ProjectHealth` | Inspect project, package, attached servers, environment and available tools. Press q to close. |
+| `Space .` | Open a Markdown scratchpad. Save with :w or save and close with q. Standalone files share a general pad. |
+| `Space P` / `Space Enter` | Search commands and actions / choose an action for this file, language or diagnostic. Pause after Space for Which-key. |
+| `Space f/` / `Space f.` / `Space fw` | Search package contents / find files beside this file / search the project for this word. |
+| `Space co` / `Space cp` | Search document symbols / preview the first definition in a float. |
+| `Space ee` / `Space ef` | Toggle Trouble for reported diagnostics / current buffer. |
+| `Space eq` / `Space el` | Quickfix / location list. |
+| `Space er` / `Space es` | References / symbols. |
+| `Space ud` / `:DiagnosticLines` | Toggle up to four temporary lines below the current line. Hidden while inserting. |
+| `Space uf` / `:FormatOnSave` | Toggle synchronous formatting on save with a 1.2 second timeout. Off by default. |
+| `Space un` / `:NotificationHistory` | Search the last 100 notifications in this editor process. Use :messages for editor messages. |
+| `Space uz` / `Space ui` | Zen mode / Chafa image preview from Oil, an open image or a local path under the cursor. |
+| `Space uu` | Undo tree. This replaces the former Space u mapping. |
+
+Project data lives under `stdpath("state")/projects/<hash>/` on the current machine. The hash uses the canonical directory, so worktrees are separate. The editor keeps a small state.json and a scratch.md when used. Existing Harpoon data, persistent undo and ShaDa cursor marks use their regular stores. No project settings file is created in your repository. Open buffers and layouts are never replayed by the launcher. Treat notes as ordinary plaintext files.
+
+### Structural editing
+
+| Keys | Action |
+| --- | --- |
+| `af` / `if` | Function including signature / body, e.g. vaf or cif. |
+| `ac` / `ic` | Class / class body. |
+| `aa` / `ia` | Argument with surroundings / argument contents. |
+| `]f` / `[f` / `]a` / `[a` | Next / previous function or argument. |
+| `Space >` / `Space <` | Swap with next / previous argument. |
+| `gS` | Split or join a bracketed expression using mini.splitjoin. |
+
+Objects depend on the language's Tree-sitter queries. Indentation is inferred on read with EditorConfig taking precedence. The active indentation scope and color literals in supported filetypes are highlighted. Files larger than 1 MiB open as bigfile with reduced tooling, including disabled completion and automatic suggestions.
+
+### Running tests
+
+Only run tests and build commands in trusted projects. Neotest loads on demand for Python and Go. Supply the test environment yourself, for example pytest in the package's .venv. A selected test can execute code in the checkout.
+
+| Keys | Action |
+| --- | --- |
+| `Space rn` / `Space rf` | Nearest test / file in Python or Go. |
+| `Space ra` | Test package. Python and Go use Neotest. SwiftPM, Nix, Rust and C/C++ use swift test, nix flake check, cargo test or ctest in the package root. CTest needs a configured build there. |
+| `Space rl` | Rerun the last target for this project. A nearest test reopens the saved file and line. |
+| `Space rs` / `Space ro` / `Space rw` | Neotest summary / output / toggle file watch. |
+| `Space rP` | Run a project check asynchronously. Python runs BasedPyright, Go runs go test ./..., other supported languages run the native command from the project root. Inspect quickfix with Space eq. |
+
+### Reviewing changes
+
+| Keys | Action |
+| --- | --- |
+| `]h` / `[h` | Next / previous Git hunk. |
+| `Space gp` / `Space ga` / `Space gr` | Preview / stage / discard after confirmation. Visual Space ga stages a range. |
+| `Space gb` / `Space gd` / `Space gl` | Blame line / diff file / file history. |
+| `Space gv` / `Space gx` | Open / close Diffview. Use :DiffviewOpen main...HEAD for a branch comparison. |
+| `Space gg` / `Space gw` | Open LazyGit / switch to another existing worktree. |
+| `Space gB` | Open the current line at HEAD on the GitHub origin. Local edits can shift line numbers. |
+
 
 ## Telescope
 
@@ -370,12 +439,10 @@ Use `:pwd` to check where you are. Live grep requires `rg` (ripgrep) on PATH. Gi
 | `Space ai` | [Intelligence](#intelligence) settings and shortcuts. Also available in Visual mode. |
 | `Space sk` | Search mappings by key or description. |
 | `Space sm` / `Space sM` | Marks / system manual pages. |
+| `Space sh` | Search help tags. |
 | `Space sH` | Highlight groups. |
 | `Space sR` | Resume the previous picker. |
 | `Space uC` | Preview and select a colorscheme. |
-
-**Help lookup.** `Space sh` is declared by both Telescope and [splits](#splits-and-terminal).
-The split mapping wins in the built editor. Use `:Telescope help_tags` for searchable help or `:help topic` for a specific topic.
 
 **Inside a picker** (plugin defaults), type to filter. Use `Ctrl-n` / `Ctrl-p` to move, `Enter` to choose, `Ctrl-x` / `Ctrl-v` to open in a horizontal / vertical split, `Ctrl-t` to open in a tab and `Ctrl-c` to cancel from Insert mode. Press `Esc` to enter Normal mode in the picker, then `?` for its own keys.
 
@@ -429,13 +496,15 @@ Auto-pairs handles brackets and quotes as you type. Defaults are two spaces with
 
 ## Splits and terminal
 
-These commands act inside Neovim. tmux pane controls are separate.
+Use Space for editor splits and Ctrl-Space for tmux panes. With the paired Home Manager bindings, Cmd-Shift-H/J/K/L moves through editor windows then crosses the outer edge into tmux. Floats and zoomed panes keep focus. SSH and unpaired editors retain native tmux navigation.
 
 | Mode | Key | Action |
 | --- | --- | --- |
-| Normal | `Space sh` / `Space sv` | Split horizontally / vertically. |
-| Normal | `Alt-H` / `Alt-J` / `Alt-K` / `Alt-L` | Focus left / below / above / right. Use uppercase letters. |
-| Normal / Terminal | `Alt-P` | Toggle zoom for the current window using `:ZoomWinTabToggle`. |
+| Normal | `Space -` / `Space \|` | Split horizontally / vertically. |
+| Normal | Space then backslash / `Space _` | Full-height right split / full-width bottom split. |
+| Normal | `Space H` / `Space J` / `Space K` / `Space L` | Decrease width / increase height / decrease height / increase width. |
+| Normal, Insert, Visual, Terminal | `Alt-H` / `Alt-J` / `Alt-K` / `Alt-L` | Focus left / below / above / right. Use uppercase letters. |
+| Normal | `Space z` | Toggle zoom for the current window using `:ZoomWinTabToggle`. |
 | Normal | `Ctrl-w o` / `Ctrl-w Ctrl-o` | ZoomWinTab plugin aliases for zoom. |
 | Terminal | `Esc` | Leave terminal input mode without stopping the shell. Press `i` to type into it again. |
 
@@ -452,7 +521,6 @@ A tab is a window layout. The top buffer line lists open files. Use [Telescope b
 | `Space tn` | Open a new tab. |
 | `Space td` | Close the current tab. |
 | `Space ts` / `Space tp` | Move to the next / previous tab. |
-| `Space t` | Prefix for these bindings. Complete it promptly. The standalone mapping sends literal `+tab` and can move the cursor if it times out. |
 
 ## Git and undo
 
@@ -461,7 +529,6 @@ A tab is a window layout. The top buffer line lists open files. Use [Telescope b
 | `Space gs` / `Space gc` | Open Telescope status / commit history. |
 | `:Git` / `:Gdiffsplit` | Open Fugitive status / compare the current file with the index. |
 | `:Gitsigns preview_hunk` | Preview the change at the cursor. Gitsigns also marks changes in the sign column. |
-| `Space u` | Toggle the undo tree. This can wait briefly for the longer `Space uC` colorscheme binding. |
 | `u` / `Ctrl-r` | Undo / redo (built-in Normal mode). |
 
 [Back to keybindings](#keybindings)
@@ -479,7 +546,7 @@ A tab is a window layout. The top buffer line lists open files. Use [Telescope b
 | Formatting has no effect | Check `:ConformInfo`, formatter availability and `:messages`. Try the entire buffer before testing a range. |
 | Live grep fails | Run `:echo executable('rg')`. If it returns 0, put ripgrep on PATH before launching Neovim. |
 | An Alt or Cmd key disappears in tmux | Try it outside tmux. In Insert mode press `Ctrl-v` then the chord to see what reaches Neovim. Undo any inserted text. Try the [built-in alternatives](#splits-and-terminal). |
-| Help or file navigation opens the wrong thing | [Space sh](#telescope) is a split. [Oil](#oil) overrides `_` and `Ctrl-p` locally. For [Markdown links](#following-links-and-finding-sections), check `:set filetype?` shows `markdown` and `:verbose nmap gf` shows the buffer mapping. |
+| Help or file navigation opens the wrong thing | [Space sh](#telescope) searches help. [Oil](#oil) overrides `_` and `Ctrl-p` locally. For [Markdown links](#following-links-and-finding-sections), check `:set filetype?` shows `markdown` and `:verbose nmap gf` shows the buffer mapping. |
 
 ### Markdown looks unchanged
 
@@ -528,6 +595,9 @@ For example, compare `:verbose nmap <C-p>` in a Python file and an Oil buffer.
 | Intelligence picker and settings | [intelligence.lua](config/intelligence.lua) · [agent.nix](config/agent.nix) |
 | Codex CLI `/ide` context | [codex_ide.lua](config/codex_ide.lua) |
 | Codex protocol, diff previews and reviewed replacements | [codex_inline.lua](config/codex_inline.lua) · [inline_edit.lua](config/inline_edit.lua) |
+| Project roots, package scope and storage | [projects.lua](config/projects.lua) |
+| Actions, tests and Git review | [actions.lua](config/actions.lua) · [checks.lua](config/checks.lua) · [review.lua](config/review.lua) |
+| Editor UI and tmux navigation | [workbench.nix](config/workbench.nix) · [workbench.lua](config/workbench.lua) · [panes.lua](config/panes.lua) |
 | Picker bindings, marks and window layout | [telescope.nix](config/telescope.nix) · [harpoon.nix](config/harpoon.nix) · [split_cmds.nix](config/split_cmds.nix) |
 | Moving lines, registers, chmod, undo and Git | [convienience_keymaps.nix](config/convienience_keymaps.nix) · [undotree.nix](config/undotree.nix) · [git.nix](config/git.nix) |
 | Buffer line, spelling and disabled notes plugin | [bufferline.nix](config/bufferline.nix) · [spellcheck.nix](config/spellcheck.nix) · [obsidian.nix](config/obsidian.nix) |
@@ -542,7 +612,10 @@ nix flake check
 nix build .#default
 nix build .#copilot --out-link result-copilot
 uv run --with pynvim python tests/editor.py ./result/bin/nvim --swift
+uv run --with pynvim --with pytest python tests/projects.py ./result/bin/nvim
 ```
+
+The [project checks](tests/projects.py) create a temporary Git repository, run pytest through Neotest and exercise project switching, split creation, the pickers, diagnostics, Harpoon, scratchpads and large-file mode.
 
 Omit `--swift` on hosts without a Swift toolchain. The [editor test](tests/editor.py) creates temporary files, uses real language servers and simulates CLI responses.
 The [test server](tests/fake_codex.py) exercises the stdio protocol, cancellation, automatic predictions, login checks and diff review. The editor tests check the Intelligence picker, provider switching, Visual rewrites, IDE context over a local socket, project filtering, live selections, table alignment in Normal, Insert and Visual modes, toggling across notes, Markdown navigation, completion, Tab, diagnostics, import sorting, formatting, stale results and rename confirmation. It does not test authenticated model quality.
