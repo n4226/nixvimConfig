@@ -305,7 +305,12 @@ def agent_checks():
     """)
     n.input("Goanswer = ")
     wait_for(lambda: n.current.line == "answer = ")
+    # Keep the final reply pending so a partial suggestion would be visible.
+    Path("hold").touch()
     n.input("<C-x><C-a>")
+    wait_for(lambda: Path("requests").exists() and requests("partial") == 1)
+    assert not previews() and n.current.line == "answer = "
+    Path("hold").unlink()
     wait_for(
         lambda: n.exec_lua("""
         return #vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace("inline_agent"), 0, -1, {}) == 1

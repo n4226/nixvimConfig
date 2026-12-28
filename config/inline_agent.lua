@@ -172,7 +172,7 @@ function M.request(kind, range, instruction, automatic)
   if not automatic then vim.notify("Asking " .. provider .. "…") end
   local done = vim.schedule_wrap(function(text, err) handle(req, text, err) end)
   if provider == "codex" then
-    codex.request(input, done)
+    codex.request(kind, input, done)
   else
     req.job = vim.system(claude, { stdin = input, text = true, timeout = 30000 }, function(result)
       if result.code == 0 then done(result.stdout) else done(nil, "Check Claude CLI login and version") end
@@ -218,7 +218,7 @@ local function schedule(kind)
     if #starts >= 8 then status = "automatic request limit reached" return end
     starts[#starts + 1] = now
     M.request(kind, nil, nil, true)
-  end, kind == "inline" and 700 or 1100)
+  end, kind == "inline" and 300 or 1100)
 end
 
 api.nvim_create_autocmd({ "BufLeave", "InsertLeave", "InsertEnter", "CursorMoved", "CursorMovedI",

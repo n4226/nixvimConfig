@@ -8,6 +8,17 @@ In Neovim, press `gf` on a link to follow it and `gb` to come back.
 
 ## Unreleased
 
+**Earlier Codex completions**
+
+With automatic predictions enabled, type `total = ` in a Python file and pause. Nixvim waits 300 ms instead of 700 ms before asking. You still see the full suggestion at once. Press `Tab` to accept or `Ctrl-e` to dismiss.
+
+| Request | Model |
+| --- | --- |
+| Inline completions and next edits, automatic or manual | GPT-6 Luna Fast |
+| Fix, rewrite and rename | GPT-6.3 Astra Fast |
+
+Rebuild and reopen Nixvim with a ChatGPT login that supports both models. Fast can use more of your plan allowance. [Setup and timing](MANUAL.md#automatic-inline-completion).
+
 **Count jumps in files and scrollback**
 
 The current line number now lines up with the relative numbers above and below it in files, Oil and [scrollback](MANUAL.md#scrollback-viewer). Try `3k` to jump to the line marked `3` above the cursor. In an editable file, press `i` or `R` to see absolute numbers in that split. Press `Esc` to restore relative numbers. Scrollback stays read-only.

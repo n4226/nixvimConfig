@@ -131,7 +131,7 @@ Run `codex login`, choose **Sign in with ChatGPT** and check `codex login status
 NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run github:n4226/nixvimConfig/autocomplete -- .
 ```
 
-1. Open a named Python or Swift file. Type a partial expression such as `total = ` after defining `prices`. Pause for at least 700 ms. If the menu or a snippet is active, it takes priority. Use `Ctrl-x Ctrl-a` to request an explicit suggestion.
+1. Open a named Python or Swift file. Type a partial expression such as `total = ` after defining `prices`. Pause for at least 300 ms. If the menu or a snippet is active, it takes priority. Use `Ctrl-x Ctrl-a` to request an explicit suggestion.
 2. Wait for faint text to appear. `Tab` inserts it. `Ctrl-e` cancels. The model may decline to suggest anything.
 3. After changing text, leave Insert mode and stay still for 1.1 seconds. Codex can propose **one related change** in the surrounding lines. For example, after calculating a total it might propose replacing `print(prices)` with `print(total)`. [Review the diff](#reviewing-edits) before applying.
 4. Keep typing or move to dismiss stale results. Unaccepted suggestions never write a file.
@@ -191,6 +191,8 @@ See `:help copilot` and the [pinned plugin manual](https://github.com/github/cop
 ### Codex and Claude
 
 `NVIM_AGENT` chooses **one CLI** for the following actions in either package. Install the CLI, sign in separately and start Neovim from a shell that can find it.
+With Codex, inline completions and next edits use GPT-6 Luna, including explicit requests. Fixes, rewrites and rename suggestions use GPT-6.3 Astra. Both models request Fast inference with low reasoning effort. Fast can use more of your plan allowance. Suggestions appear in full when the request finishes.
+
 Codex keeps one [app server](https://developers.openai.com/codex/app-server/) running with a fresh ephemeral thread per request. It checks for ChatGPT authentication and declines API-key accounts. Claude starts a new process for each explicit request. Neither shares a conversation with tmux. Both support [reviewable edits](#reviewing-edits).
 
 | Mode | Key | What happens |
