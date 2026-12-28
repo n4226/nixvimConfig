@@ -23,7 +23,7 @@ let
   node = if pkgs.stdenv.hostPlatform.isDarwin then darwinNode else pkgs.nodejs_22;
 in
 {
-  # Only included in the opt-in package. Use the bundled server, never npx.
+  # Use the bundled server, never npx.
   extraPlugins = [
     (pkgs.vimUtils.buildVimPlugin {
       pname = "copilot.vim";
@@ -40,11 +40,22 @@ in
     copilot_node_command = [ "${node}/bin/node" "--experimental-sqlite" ];
     copilot_npx_command = false;
     copilot_no_tab_map = true;
-    copilot_filetypes = {
-      "*" = false;
-      python = true;
-      swift = true;
-    };
+    copilot_filetypes = { "*" = false; } // lib.genAttrs [
+      "c" "cpp" "cs" "cuda" "objc" "objcpp" "swift" "rust" "go" "zig"
+      "java" "kotlin" "scala" "groovy" "clojure" "dart" "fsharp" "haskell"
+      "python" "ruby" "php" "perl" "r" "julia" "elixir" "erlang" "ocaml"
+      "javascript" "javascriptreact" "typescript" "typescriptreact" "vue" "svelte"
+      "astro" "html" "css" "scss" "sass" "less" "graphql" "sql"
+      "lua" "vim" "nix" "sh" "zsh" "fish" "ps1" "make" "cmake" "dockerfile"
+      "terraform" "hcl" "proto" "glsl" "gdscript" "solidity"
+    ] (_: true);
   };
+  # Dotenv files can be detected as shell scripts.
+  extraConfigLuaPre = lib.mkAfter ''
+    vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile", "BufFilePost" }, {
+      pattern = ".env*",
+      callback = function(ev) vim.b[ev.buf].copilot_enabled = false end,
+    })
+  '';
   plugins.cmp.settings.experimental.ghost_text = lib.mkForce false;
 }

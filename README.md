@@ -40,12 +40,18 @@ Press **Space ai** in Normal or Visual mode. Type `provider` to choose Codex or 
 
 **Space at** toggles automatic predictions, **Space ad** toggles Codex IDE sharing and **Space as** shows status. See [Intelligence](MANUAL.md#intelligence) for details.
 
+## Try Copilot with Codex next edits
+
+In the paired Home Manager build open `nvim`. From this checkout run `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#copilot -- .`. Sign in with `:Copilot setup` and check `:Copilot status` in a code file. Pause while typing in C#, Swift, Rust, Python, TypeScript or another [enabled language](config/copilot.nix). **Tab** accepts and **Ctrl-e** dismisses. **Space at** toggles Copilot.
+
+With Codex signed in, press Esc after editing Python or Swift and pause for a [related edit](MANUAL.md#reviewing-edits). Use `:CodexAuto off` to stop these separately. Both providers can receive code context.
+
 ## Try Codex predictions
 
-Install the [Codex CLI](https://developers.openai.com/codex/cli/), run `codex login` and sign in with ChatGPT. From a trusted project, run the branch with both switches to opt into automatic requests.
+Install the [Codex CLI](https://developers.openai.com/codex/cli/), run `codex login` and sign in with ChatGPT. From this checkout, run the default package with both switches to opt into automatic requests.
 
 ```sh
-NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run github:n4226/nixvimConfig/autocomplete -- .
+NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run . -- .
 ```
 
 Pause while typing Python or Swift for an inline prediction. **Tab** accepts and **Ctrl-e** dismisses.
@@ -71,5 +77,5 @@ From this config checkout, choose one of the following.
 | `NVIM_AGENT=claude nix run . -- .` | Explicit Claude Code requests. |
 | `nix run .#copilot -- .` | Automatic GitHub Copilot suggestions. Run `:Copilot setup` once. |
 
-Both packages support [manual requests](MANUAL.md#codex-and-claude). Only the default package supports automatic Codex requests.
+Both packages support [manual requests](MANUAL.md#codex-and-claude). Both support automatic Codex next edits. The Copilot package reserves automatic typing suggestions for Copilot.
 Use **Space sk** to look up shortcuts. See the [maintenance checklist](MANUAL.md#updating-this-manual) when changing the config.

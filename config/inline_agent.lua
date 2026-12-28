@@ -8,7 +8,7 @@ local generation = 0
 local function copilot()
   return vim.g.copilot_no_tab_map or vim.g.loaded_copilot
 end
-local auto = vim.env.NVIM_CODEX_AUTO == "1" and vim.env.NVIM_AGENT == "codex" and not copilot()
+local auto = vim.env.NVIM_CODEX_AUTO == "1" and vim.env.NVIM_AGENT == "codex"
 local starts, latency, status = {}, {}, "idle"
 local claude = { "claude", "-p", "--tools", "", "--strict-mcp-config",
   "--no-session-persistence", "--output-format", "text" }
@@ -199,7 +199,7 @@ end
 
 local function allowed()
   local ft = vim.bo.filetype
-  return auto and vim.env.NVIM_AGENT == "codex" and not copilot()
+  return auto and vim.env.NVIM_AGENT == "codex"
     and (ft == "python" or ft == "swift") and not vim.bo.binary
     and api.nvim_buf_get_name(0) ~= ""
     and not require("projects").external() and not vim.b.codex_disable and not vim.fn.expand("%:t"):match("^%.env")
@@ -231,7 +231,7 @@ api.nvim_create_autocmd({ "BufLeave", "InsertLeave", "InsertEnter", "CursorMoved
       if insert and insert.buf == ev.buf and insert.tick ~= api.nvim_buf_get_changedtick(0) then schedule("next") end
       insert = nil
     elseif ev.event == "TextChangedI" or ev.event == "TextChangedP" then
-      if ignored_tick ~= api.nvim_buf_get_changedtick(0) then schedule("inline") end
+      if not copilot() and ignored_tick ~= api.nvim_buf_get_changedtick(0) then schedule("inline") end
     elseif ev.event == "BufLeave" then
       generation = generation + 1
       insert = nil
@@ -241,8 +241,8 @@ api.nvim_create_autocmd({ "BufLeave", "InsertLeave", "InsertEnter", "CursorMoved
 
 api.nvim_create_user_command("CodexAuto", function(opts)
   if opts.args ~= "off" and opts.args ~= "on" then return vim.notify("Use :CodexAuto on or :CodexAuto off") end
-  if opts.args == "on" and (vim.env.NVIM_AGENT ~= "codex" or copilot()) then
-    return vim.notify("Launch the default package with NVIM_AGENT=codex", vim.log.levels.WARN)
+  if opts.args == "on" and vim.env.NVIM_AGENT ~= "codex" then
+    return vim.notify("Choose Codex in Space ai first", vim.log.levels.WARN)
   end
   M.cancel()
   status = "idle"

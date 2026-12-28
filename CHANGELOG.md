@@ -8,6 +8,16 @@ In Neovim, press `gf` on a link to follow it and `gb` to come back.
 
 ## Unreleased
 
+**Copilot while typing and Codex after Esc**
+
+From this checkout, run `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#copilot -- .` with Codex signed in. Run `:Copilot setup` once. Start a function in C#, Rust, Swift or another [enabled language](config/copilot.nix) and pause. Tab accepts a suggestion and Ctrl-e dismisses it. In Python and Swift, press Esc after editing and pause for a related Codex change. The standalone default package keeps Codex typing predictions.
+
+| Control | Copilot package |
+| --- | --- |
+| Normal `Space at` | Toggle Copilot while typing. |
+| Normal `Space ai` → Toggle Codex next edits | Control related edits separately. |
+| `:CodexAuto on` / `:CodexAuto off` | Enable or disable automatic next edits with Codex. |
+
 **Earlier Codex completions**
 
 With automatic predictions enabled, type `total = ` in a Python file and pause. Nixvim waits 300 ms instead of 700 ms before asking. You still see the full suggestion at once. Press `Tab` to accept or `Ctrl-e` to dismiss.

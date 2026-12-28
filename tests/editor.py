@@ -339,6 +339,49 @@ def agent_checks():
     wait_for(lambda: n.current.line == "totalCount = 420")
 
 
+def hybrid_checks():
+    # Avoid contacting GitHub. Feed a fixture through the plugin's real Tab path.
+    assert n.eval("g:loaded_copilot") == 1
+    n.command("autocmd! github_copilot")
+    assert n.exec_lua("return require('inline_agent').auto_enabled()")
+    for ft in ("python", "swift", "cs", "rust", "go", "typescriptreact", "nix", "fish",
+               "markdown", "text", "gitcommit"):
+        n.command("noautocmd setlocal filetype=" + ft)
+        assert bool(n.eval("copilot#Enabled()")) == (ft not in ("markdown", "text", "gitcommit")), ft
+    open_file(".env.local", ["EXAMPLE=placeholder"], set())
+    n.command("noautocmd setlocal filetype=sh")
+    assert not n.eval("copilot#Enabled()")
+    open_file("hybrid.py", ["price = 4", "print(price)"], {"basedpyright"})
+    assert n.eval("copilot#Enabled()")
+    n.input(" at")
+    wait_for(lambda: not n.eval("copilot#Enabled()"))
+    assert n.exec_lua("return require('inline_agent').auto_enabled()")
+    n.input(" at")
+    wait_for(lambda: n.eval("copilot#Enabled()"))
+    Path("response").write_text(json.dumps({"line": 3, "before": "print(price)", "after": "print(total)"}))
+    n.input("ggototal = ")
+    wait_for(lambda: n.current.line == "total = ")
+    time.sleep(0.8)
+    assert not Path("requests").exists(), "Codex should not compete with Copilot while typing"
+    n.exec_lua("""
+        vim.b._copilot = { choice = 0, suggestions = { {
+          range = { start = { line = 1, character = 8 }, ["end"] = { line = 1, character = 8 } },
+          insertText = "price * 2"
+        } } }
+    """)
+    assert n.eval("copilot#GetDisplayedSuggestion().text") == "price * 2"
+    n.input("<Tab>")
+    wait_for(lambda: n.current.line == "total = price * 2")
+    n.input("<Esc>")
+    wait_for(lambda: previews() == 2)
+    assert requests() == 1
+    n.input(" ax")
+    wait_for(lambda: not previews())
+    n.command("CodexAuto off")
+    assert n.eval("copilot#Enabled()")
+    assert not n.eval("v:errmsg"), n.eval("v:errmsg")
+
+
 def prediction_checks():
     n.exec_lua("vim.env.NVIM_AGENT='codex'")
     open_file("prediction.py", ["price = 4", "total = price", "print(price)"], {"basedpyright"})
@@ -567,7 +610,10 @@ if __name__ == "__main__":
     peer = (repo / "tests/fake_codex.py").read_text()
     with tempfile.TemporaryDirectory() as root:
         os.chdir(root)
-        os.environ.pop("NVIM_CODEX_AUTO", None)
+        if "--copilot" in sys.argv:
+            os.environ.update(NVIM_AGENT="codex", NVIM_CODEX_AUTO="1", HOME=root, XDG_CONFIG_HOME=root)
+        else:
+            os.environ.pop("NVIM_CODEX_AUTO", None)
         os.environ["NVIM_TEST_DIR"] = root
         Path("codex").write_text("#!" + sys.executable + "\n" + peer)
         Path("codex").chmod(0o700)
@@ -576,9 +622,13 @@ if __name__ == "__main__":
         scrollback_checks(editor)
         n = pynvim.attach(
             "child",
-            argv=[editor, "--embed", "--headless", "-n", "-i", "NONE", str(repo / "MANUAL.md")],
+            argv=[editor, "--embed", "--headless", "-n", "-i", "NONE", ("scratch.txt" if "--copilot" in sys.argv else str(repo / "MANUAL.md"))],
         )
         try:
+            if "--copilot" in sys.argv:
+                hybrid_checks()
+                print("Copilot and Codex checks passed")
+                sys.exit(0)
             manual_startup_checks()
             line_number_checks()
             n.command("ProjectClear")  # Keep fixture writes in the temporary launch directory.

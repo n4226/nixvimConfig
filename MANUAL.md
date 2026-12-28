@@ -69,6 +69,7 @@ For the right project working directory, start in your project and use the absol
 | Automatic Copilot suggestions | `nix run .#copilot -- .` | GitHub Copilot access and `:Copilot setup` |
 | Local completion plus explicit Codex requests | `NVIM_AGENT=codex nix run . -- .` | Signed-in Codex CLI on PATH |
 | Local completion plus explicit Claude requests | `NVIM_AGENT=claude nix run . -- .` | Signed-in Claude Code CLI on PATH |
+| Copilot typing and Codex next edits | `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#copilot -- .` | Both accounts signed in |
 | Automatic suggestions plus explicit requests | `NVIM_AGENT=codex nix run .#copilot -- .` | Both providers. Substitute `claude` if preferred. |
 
 **Privacy.** The default package omits Copilot. Unset `NVIM_AGENT` to disable both CLI shortcuts.
@@ -103,7 +104,7 @@ Check the definition and use before saving with `:w`. All these steps work with 
 
 ## AI and tmux
 
-Use one automatic provider for in-place predictions. Keep project planning, chat, cross-file edits and test runs in the separate agent pane. You can leave `NVIM_AGENT` unset and still use Copilot and the tmux shortcut.
+The Copilot package uses Copilot while typing and can ask Codex for related edits after Esc. Keep project planning, chat, cross-file edits and test runs in the separate agent pane. You can leave `NVIM_AGENT` unset and still use Copilot and the tmux shortcut.
 
 ### Intelligence
 
@@ -116,7 +117,7 @@ Press **Space ai** to open the Telescope picker, or run `:Intelligence`. Search 
 | Normal | `Space ad` | Toggle [Codex IDE sharing](#codex-ide-context) for this Nixvim session. Use `/ide` in the Codex pane too. |
 | Normal | `Space as` | Show the manual provider, prediction state, shared directory, buffer setting and Codex timings. |
 
-**Choose a provider.** Search for `provider` and choose Codex, Claude or off. This changes `NVIM_AGENT` for the current session. Switching cancels pending requests and turns off automatic Codex predictions. To enable them, choose Codex in the default package and press `Space at`. Sign in to the CLI beforehand. Copilot and IDE sharing have separate controls.
+**Choose a provider.** Search for `provider` and choose Codex, Claude or off. This changes `NVIM_AGENT` for the current session. Switching cancels pending requests and turns off automatic Codex predictions. To resume, choose Codex and run `:CodexAuto on`. In the Copilot package you can also search for `Toggle Codex next edits`. Sign in to the CLI beforehand. Copilot and IDE sharing have separate controls.
 
 **Exclude a file.** Search for `buffer` to exclude or restore the current buffer for automatic Codex requests and IDE sharing. Explicit requests and Copilot remain available. See [what leaves the editor](#what-leaves-the-editor).
 
@@ -125,10 +126,10 @@ Press **Space ai** to open the Telescope picker, or run `:Intelligence`. Search 
 ### Automatic inline completion
 
 For a Codex subscription, start with the default package. Install an up-to-date [Codex CLI](https://developers.openai.com/codex/cli/) with app-server support.
-Run `codex login`, choose **Sign in with ChatGPT** and check `codex login status` in the same shell. Open a trusted project and run the branch directly.
+Run `codex login`, choose **Sign in with ChatGPT** and check `codex login status` in the same shell. Run the default package from this checkout.
 
 ```sh
-NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run github:n4226/nixvimConfig/autocomplete -- .
+NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run . -- .
 ```
 
 1. Open a named Python or Swift file. Type a partial expression such as `total = ` after defining `prices`. Pause for at least 300 ms. If the menu or a snippet is active, it takes priority. Use `Ctrl-x Ctrl-a` to request an explicit suggestion.
@@ -138,12 +139,12 @@ NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run github:n4226/nixvimConfig/autocomplet
 
 | Command | Effect |
 | --- | --- |
-| `:CodexAuto on` | Enable automatic requests for this Neovim session. Requires `NVIM_AGENT=codex` and the default package. |
+| `:CodexAuto on` | Enable automatic requests for this Neovim session. Requires `NVIM_AGENT=codex`. In the Copilot package this enables next edits only. |
 | `:CodexAuto off` | Stop automatic requests, cancel the pending suggestion and close the server. An explicit request can restart it. |
 | `:CodexStatus` | Show auto state, pending work or failure, and last and median response times across up to 20 completed Codex requests. |
 | `:lua vim.b.codex_disable = true` | Skip future automatic requests in this buffer. Use `nil` to remove the override. Use `:CodexAuto off` to cancel work already in flight. |
 
-This is an experimental, prompt-based predictor. Automatic requests only run in editable, named Python and Swift buffers outside the Copilot variant.
+This is an experimental, prompt-based predictor. Automatic requests only run in editable, named Python and Swift buffers. The 300 ms typing pause applies only to the default package.
 The editor skips binary buffers and filenames starting with `.env`. These checks cannot identify all sensitive content.
 There is a rolling limit of eight automatic attempts per minute across the editor. Canceled requests can still count toward your subscription allowance. Explicit requests bypass the local cap.
 
@@ -171,7 +172,9 @@ For example, select `print(total)` with `V`, press `Space ae` and enter **Format
 3. In Insert mode, type a comment describing a function, start the function and pause. Look for faint text at the cursor. Wait for a useful suggestion, accept a portion or keep typing. Suggestions are probabilistic.
 4. Try `:Copilot disable` to stop automatic suggestions for the session. Use `:Copilot enable` to resume. `:Copilot signout` disconnects the account. Run the default package to omit the plugin entirely.
 
-Automatic suggestions are configured for **Python and Swift**. Local completion remains available.
+Copilot runs automatically for [these filetypes](config/copilot.nix), including C#, Swift, Python, JavaScript, TypeScript, Go, Rust, Nix and Fish. Markdown, plain text, Git commits and `.env*` files are excluded from automatic suggestions. Local completion remains available.
+
+The paired Home Manager launchers enable Codex next edits by default. In Python or Swift, calculate `total = sum(prices)`, press Esc and pause for 1.1 seconds. Codex might suggest changing `print(prices)` to `print(total)`. [Review the change](#reviewing-edits) with Tab or reject with `Space ax`. Use `Space at` for Copilot and `:CodexAuto off` for Codex next edits. Disabling Copilot leaves automatic typing predictions off.
 The default package can also show faint text from the local completion menu. The Copilot variant turns off that local preview to avoid drawing it over the model prediction.
 
 | Insert key | What it does in the Copilot package |
@@ -585,7 +588,7 @@ A tab is a window layout. The top buffer line lists open files. Use [Telescope b
 
 | Symptom | What to check |
 | --- | --- |
-| No automatic Codex suggestions | Run `:CodexStatus`. Check `NVIM_AGENT=codex`, `:CodexAuto on`, filetype and whether a menu or snippet is active. Try `Ctrl-x Ctrl-a` explicitly. |
+| No automatic Codex suggestions | In the Copilot package only next edits run automatically. After switching projects, re-enable them in a trusted workspace. Run `:CodexStatus`. Check `NVIM_AGENT=codex`, `:CodexAuto on`, filetype and whether a menu or snippet is active. Try `Ctrl-x Ctrl-a` explicitly. |
 | Codex paused or login failed | Check `codex login status` and test a short request in the CLI. If the session expired, sign in with ChatGPT again. Run `:CodexAuto off` then `:CodexAuto on` to restart. |
 | I see a menu but no Copilot suggestions | Run `:echo exists(':Copilot')`. Zero means this session has no Copilot command. Start the [optional package](#github-copilot), then check `:set filetype?` and `:Copilot status`. |
 | I set `NVIM_AGENT` and nothing appeared | This variable enables [explicit requests](#codex-and-claude). Check `:echo $NVIM_AGENT`, `:echo executable('codex')` or `:echo executable('claude')` and CLI login in the launching shell. Try `Ctrl-x Ctrl-a` and pause. |
@@ -660,6 +663,7 @@ nix flake check
 nix build .#default
 nix build .#copilot --out-link result-copilot
 uv run --with pynvim python tests/editor.py ./result/bin/nvim --swift
+uv run --with pynvim python tests/editor.py ./result-copilot/bin/nvim --copilot
 uv run --with pynvim --with pytest python tests/projects.py ./result/bin/nvim
 ```
 

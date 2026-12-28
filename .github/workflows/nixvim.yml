@@ -66,3 +66,4 @@ jobs:
           "$RUNNER_TEMP/editor/bin/python" -m pip install pynvim pytest
           "$RUNNER_TEMP/editor/bin/python" tests/projects.py ./result/bin/nvim
           "$RUNNER_TEMP/editor/bin/python" tests/editor.py ./result/bin/nvim --swift
+          "$RUNNER_TEMP/editor/bin/python" tests/editor.py ./result-copilot/bin/nvim --copilot

@@ -36,7 +36,7 @@ function M.status()
     "Automatic predictions · " .. name .. (on and " on" or " off"),
     "Codex IDE · " .. (ide.root() or "off"),
     "This buffer · " .. (vim.b.codex_disable and "excluded from Codex auto and IDE" or "default settings"),
-    agent.status(),
+    (vim.g.loaded_copilot and "Next edits · " or "") .. agent.status(),
   }
   vim.notify(table.concat(lines, "\n"))
 end
@@ -57,6 +57,11 @@ local function entries(visual)
   add("Settings", "Space as", "Intelligence status and timings", M.status, "CodexStatus")
   add("Settings", "Space at", "Toggle " .. name .. " predictions · " .. (on and "on" or "off"),
     M.toggle_auto, "automatic toggle " .. (name == "Codex" and "CodexAuto" or "Copilot enable disable"))
+  if vim.g.loaded_copilot then
+    local enabled = agent.auto_enabled()
+    add("Settings", "", "Toggle Codex next edits · " .. (enabled and "on" or "off"),
+      function() vim.cmd(enabled and "CodexAuto off" or "CodexAuto on") end, "CodexAuto")
+  end
   add("Settings", "Space ad", "Toggle Codex IDE sharing · " .. (ide.root() and "on" or "off"),
     M.toggle_ide, "CodexIDE /ide context toggle")
   add("Settings", "", vim.b.codex_disable and "Restore buffer to Codex auto and IDE" or "Exclude buffer from Codex auto and IDE",
