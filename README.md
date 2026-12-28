@@ -23,7 +23,7 @@
 | `Space b` / `_` | List open buffers / switch to the previous buffer. |
 | `gd` / `gr` / `gb` | Go to a definition / find references / jump back. |
 | `Space -` / `Space \|` | Split horizontally / vertically. |
-| `Alt-Shift-h/j/k/l` | Move left / down / up / right between splits. |
+| `Alt-Shift-h/j/k/l` | Move left / down / up / right between splits. Outside tmux, wrap at the edges. |
 | `Space H/J/K/L` | Move the divider left / down / up / right. Keep pressing the letters to repeat. |
 | `Cmd-P` in Ghostty or `Space z` | Toggle editor zoom. `Cmd-Shift-P` still zooms tmux. |
 | `Alt-o` | Switch between a C or C++ header and its implementation. |

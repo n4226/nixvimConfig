@@ -63,7 +63,7 @@ With the [paired tmux configuration](https://github.com/n4226/home-manager-confi
 | Zoom | `Cmd-P` in Ghostty or `Space z` for the editor, `Cmd-Shift-P` for tmux |
 | Undo tree, formerly `Space u` | `Space uu` |
 
-**Try it** From the rightmost split in a zoomed or single tmux pane, press `Cmd-Shift-L` to wrap to the left. Up and down wrap too. Type `Space H H L` to resize twice left and once right. Pause for half a second or press another key to finish.
+**Try it** From the rightmost split outside tmux or in a zoomed or single tmux pane, press `Cmd-Shift-L` to wrap to the left. Up and down wrap too. Type `Space H H L` to resize twice left and once right. Pause for half a second or press another key to finish.
 
 After rebuilding the paired Home Manager config, reload Ghostty’s settings, press `Ctrl-Space r` in tmux and reopen Nixvim.
 

@@ -59,6 +59,16 @@ def checks():
         n.input(key)
         wait(lambda: n.eval('winnr("$")') == 2)
         n.command("only")
+    # Three splits distinguish wrapping across the layout from stepping back.
+    for split, forward, backward in [("vsplit", "L", "H"), ("split", "J", "K")]:
+        n.command(split)
+        n.command(split)
+        first, middle, last = n.current.tabpage.windows
+        assert n.current.window == last
+        for key, target in [(forward, first), (backward, last), (backward, middle)]:
+            n.input(f"<M-{key}>")
+            wait(lambda: n.current.window == target)
+        n.command("only")
     # The shared divider follows the direction key from either side.
     for split, axis, negative, positive in [
         ("vsplit", "width", "H", "L"), ("split", "height", "K", "J"),
@@ -179,6 +189,9 @@ def checks():
 
 if __name__ == "__main__":
     editor = str(Path(sys.argv[1]).absolute())
+    # This child is standalone even when the test runner is in tmux.
+    os.environ.pop("TMUX", None)
+    os.environ.pop("TMUX_PANE", None)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         os.chdir(root)

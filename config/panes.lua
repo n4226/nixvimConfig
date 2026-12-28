@@ -83,9 +83,10 @@ local function move(key, direction)
     local result = vim.system({ "tmux", "if-shell", "-Ft", pane,
       "#{||:#{window_zoomed_flag},#{==:#{window_panes},1}}", "display-message -p wrap",
       "select-pane -t " .. pane .. " -" .. direction }, { text = true }):wait(250)
-    if result.stdout == "wrap\n" then
-      target = vim.fn.winnr(vim.fn.winnr("$") .. opposite[key])
-    end
+    if result.stdout ~= "wrap\n" then return end
+  end
+  if target == current then
+    target = vim.fn.winnr(vim.fn.winnr("$") .. opposite[key])
   end
   if target ~= current then vim.api.nvim_set_current_win(vim.fn.win_getid(target)) end
 end
