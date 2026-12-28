@@ -1,4 +1,4 @@
-{ self, pkgs, ... }: {
+{ lib, pkgs, ... }: {
   # Import all your configuration modules here
   imports = [
     ./bufferline.nix
@@ -20,6 +20,47 @@
     #colorschemes.gruvbox.enable = true;
     colorschemes.tokyonight.enable = true;
     colorschemes.tokyonight.settings.transparent = true;
+    extraFiles."lua/scrollback_colors.lua".source = ./scrollback_colors.lua;
+
+    # Share movement and Tokyo Night setup before starting any editor plugins.
+    extraConfigLuaPre = lib.mkAfter ''
+      vim.o.number = true
+      vim.o.relativenumber = true
+      -- Keep folds and signs on the left. Right-align numbers on real lines
+      -- only, leaving unnumbered windows and wrapped continuations clear.
+      vim.o.statuscolumn = [[%C%s%=%{v:virtnum || (!&nu && !&rnu) ? "" : (&rnu && (v:relnum || !&nu) ? v:relnum : v:lnum) . " "}]]
+
+      -- Keep the change local to the editing window. ModeChanged also catches Ctrl-C.
+      vim.api.nvim_create_autocmd("ModeChanged", {
+        pattern = { "*:[iR]*", "[iR]*:*" },
+        callback = function()
+          if vim.v.event.new_mode:match("^[iR]") then
+            if vim.wo.number and vim.wo.relativenumber then
+              vim.w.restore_relativenumber = true
+              vim.wo.relativenumber = false
+            end
+          elseif vim.w.restore_relativenumber then
+            vim.w.restore_relativenumber = nil
+            vim.wo.relativenumber = vim.wo.number
+          end
+        end,
+      })
+
+      for _, key in ipairs({ "<D-j>", "<A-j>", "<Esc>[j" }) do
+        vim.keymap.set({ "n", "v" }, key, "<C-d>zz", { desc = "Scroll down and center" })
+      end
+      for _, key in ipairs({ "<D-k>", "<A-k>", "<Esc>[k" }) do
+        vim.keymap.set({ "n", "v" }, key, "<C-u>zz", { desc = "Scroll up and center" })
+      end
+      vim.keymap.set("n", "gb", "<C-o>", { desc = "Jump back" })
+      vim.keymap.set("n", "n", "nzz", { desc = "Next match and center" })
+      vim.keymap.set("n", "N", "Nzz", { desc = "Previous match and center" })
+
+      if vim.env.NVIM_SCROLLBACK == "1" then
+        vim.cmd.colorscheme("tokyonight")
+        return dofile("${./scrollback.lua}")
+      end
+    '';
 
     plugins = {
       lualine.enable = true;
@@ -85,8 +126,6 @@
     '';
 
     opts = {
-      number = true;
-      relativenumber = true;
       termguicolors = true;
       cursorline = true;
       cursorlineopt = "number";
@@ -138,82 +177,6 @@
         options.desc = "Exit Terminal Mode";
       }
 
-      # movement
-      {
-        mode = "n";
-        key = "<D-j>";
-        action = "<C-d>zz";
-        options.desc = "Scroll down and center";
-      }
-      {
-        mode = "n";
-        key = "<D-k>";
-        action = "<C-u>zz";
-        options.desc = "Scroll up and center";
-      }
-      {
-        mode = "v";
-        key = "<D-j>";
-        action = "<C-d>zz";
-        options.desc = "Scroll down and center";
-      }
-      {
-        mode = "v";
-        key = "<D-k>";
-        action = "<C-u>zz";
-        options.desc = "Scroll up and center";
-      }
-      # also bind for Alt key so TMUX can remap D-j to A-j which will be seen here
-      {
-        mode = "n";
-        key = "<A-j>";
-        action = "<C-d>zz";
-        options.desc = "Scroll down and center";
-      }
-      {
-        mode = "n";
-        key = "<A-k>";
-        action = "<C-u>zz";
-        options.desc = "Scroll up and center";
-      }
-      {
-        mode = "v";
-        key = "<A-j>";
-        action = "<C-d>zz";
-        options.desc = "Scroll down and center";
-      }
-      {
-        mode = "v";
-        key = "<A-k>";
-        action = "<C-u>zz";
-        options.desc = "Scroll up and center";
-      }
-      # also bind esc + j and k for iterm remaping of cmd
-      {
-        mode = "n";
-        key = "<Esc>[j";
-        action = "<C-d>zz";
-        options.desc = "Scroll down and center";
-      }
-      {
-        mode = "n";
-        key = "<Esc>[k";
-        action = "<C-u>zz";
-        options.desc = "Scroll up and center";
-      }
-      {
-        mode = "v";
-        key = "<Esc>[j";
-        action = "<C-d>zz";
-        options.desc = "Scroll down and center";
-      }
-      {
-        mode = "v";
-        key = "<Esc>[k";
-        action = "<C-u>zz";
-        options.desc = "Scroll up and center";
-      }
-
       # other cmds
       # go back file
       {
@@ -228,13 +191,6 @@
         action = "<CMD>b#<CR>";
         options.desc = "Alternate buffer";
       }
-      # go back (includes oil pages)
-      {
-        mode = "n";
-        key = "gb";
-        action = "<C-o>";
-        options.desc = "Jump back";
-      }
       # header cpp toggle
       {
         mode = "n"; # normal mode
@@ -247,19 +203,6 @@
         key = "<Esc>[o"; # Alt+o
         action = "<cmd>Ouroboros<CR>";
         options.desc = "Switch header and implementation";
-      }
-
-      {
-        mode = "n";
-        key = "n";
-        action = "nzz";
-        options.desc = "Next match and center";
-      }
-      {
-        mode = "n";
-        key = "N";
-        action = "Nzz";
-        options.desc = "Previous match and center";
       }
 
       # Tabs

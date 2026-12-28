@@ -91,6 +91,7 @@ Check the definition and use before saving with `:w`. All these steps work with 
 | Search files, commands, symbols or Git history | [Telescope](#telescope) · [Git and undo](#git-and-undo) |
 | Browse directories, mark files or switch buffers | [Oil](#oil) · [Harpoon](#harpoon) · [Movement and editing](#movement-and-editing) |
 | Organize the screen | [Splits and terminal](#splits-and-terminal) · [Tabs](#tabs) |
+| Read a terminal pane or piped text | [Scrollback viewer](#scrollback-viewer) |
 | Check a mapping, resolve a conflict or edit the config | [Troubleshooting](#troubleshooting) · [Source index](#source-index) · [Checks](#checks) |
 
 ### Reading the keys
@@ -474,6 +475,8 @@ Use the first four marks for files you switch between repeatedly. These slots be
 
 ## Movement and editing
 
+Line numbers align on the right in files, Oil and scrollback. In Normal and Visual modes, the current line shows its absolute number. Other lines show their distance from the cursor. If the line you want is marked `5` above the cursor, press `5k`. Insert and Replace modes show absolute numbers throughout the active split. Leave either mode to restore relative numbers.
+
 | Mode | Key | Action |
 | --- | --- | --- |
 | Normal, Visual, Select, operator-pending | `-` | Open Oil. Inside Oil this goes up one directory. |
@@ -519,6 +522,41 @@ Press `Cmd-Shift-P` to zoom the tmux pane. From the rightmost split, press `Cmd-
 Use `:terminal` to start a shell. Built-in fallbacks are `Ctrl-w s` / `Ctrl-w v` to split and `Ctrl-w h` / `Ctrl-w j` / `Ctrl-w k` / `Ctrl-w l` to move.
 The lowercase `Alt-j` and `Alt-k` shortcuts scroll. The uppercase versions move between windows.
 Command chords and literal escape sequences depend on your terminal settings. This repo does not install terminal or tmux remaps.
+
+## Scrollback viewer
+
+Scrollback uses the same [relative line numbers](#movement-and-editing) as the editor. The snapshot is read-only. The numbers are separate from the text you copy.
+
+In tmux with the [paired Home Manager configuration](https://github.com/n4226/home-manager-config), press `Ctrl-Space` then `v` or use `Cmd-Shift-U` in Ghostty on macOS. The viewer takes the original split while the job continues in a temporary `live` window. Leave that window open. Press `q` or `Y` in the viewer to restore the job. Reopen the viewer to refresh the text.
+
+Try it from this checkout before activating either configuration.
+
+```sh
+printf 'building\nerror in main.py\ndone\n' | NVIM_SCROLLBACK=1 nix run . -- -
+```
+
+Type `?error` and press Enter. Press `V` then `Y` to copy the whole line and quit.
+
+| Mode | Key | Action |
+| --- | --- | --- |
+| Normal | `h` / `j` / `k` / `l` | Move left / down / up / right. |
+| Normal | `Ctrl-u` / `Ctrl-d` | Move half a page up / down. The usual [centered shortcuts](#movement-and-editing) work too. |
+| Normal | `gg` / `G` | Jump to the beginning / end. |
+| Normal | `/` / `?` / `n` / `N` | Search forward / backward or repeat in the same / opposite direction. |
+| Normal | `v` / `V` | Select characters / lines. |
+| Visual | `y` / `Y` | Copy to the system clipboard and stay / copy and close. |
+| Normal | `Y` | Copy the current line and close. |
+| Normal or Visual in paired tmux | `Cmd-Shift-H/J/K/L` or click a pane | Switch panes. Return to the same cursor position and selection. |
+| Normal or Visual in paired tmux | `Cmd-Shift-P` / `Alt-P` / `Ctrl-Space z` | Toggle pane zoom. Search and selection survive. The pane keeps its zoom when you close the viewer. |
+| Normal or Visual | `q` | Close the viewer. |
+
+The viewer keeps the terminal background, RGB colors and indexed colors. The first 16 colors match the paired Ghostty Elementary theme. Search and Visual selections use Tokyo Night highlights. Yanks copy plain text without formatting codes.
+
+**Clipboard.** The viewer sets `clipboard=unnamedplus` so ordinary yanks such as `yy` copy to the system clipboard. On macOS, use `Cmd-V` to paste after closing the viewer. This replaces your previous clipboard contents. Normal editing sessions keep their own settings.
+
+Only `NVIM_SCROLLBACK=1` enables this mode. Scope it to the viewer command. It skips filetype detection, modelines, swap, persistent undo, ShaDa and editor plugins including LSP, completion, Tree-sitter, Oil and AI integrations. The buffer is read-only and writes are disabled.
+
+If the status line lacks **SCROLLBACK**, check which `nvim` tmux runs. After activating both configurations, reload Ghostty and press `Ctrl-Space r` in tmux. For clipboard problems, check `pbcopy` on macOS or `wl-copy` / `xclip` on Linux.
 
 ## Tabs
 
@@ -634,9 +672,9 @@ For each CLI you use, verify [preview, cancellation and rename](#codex-and-claud
 
 ## Updating this manual
 
-For editor or flake changes, also add this PR at the top of [the changelog](CHANGELOG.md).
-Use one `## PR N` heading and a link to the PR. Show what to try, which keys moved and any setup required.
-Update the same entry during review. Run `python3 tests/changelog.py N` with the actual number.
+For local editor or flake changes, update one `## Unreleased` section at the top of [the changelog](CHANGELOG.md).
+Show what to try, which keys moved and any setup required. Run `python3 tests/changelog.py --local`.
+When opening a PR, rename that section to `## PR N`, link the PR and run `python3 tests/changelog.py N` with the real number. Update the same entry during review.
 
 This Markdown file is the editable reference. Keep the [README](README.md) short and link here for details.
 

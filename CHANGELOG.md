@@ -6,6 +6,27 @@ Newest changes first. Start in Normal mode unless the table says otherwise.
 `Space fp` means Space, then f, then p. A capital letter means hold Shift for that letter.
 In Neovim, press `gf` on a link to follow it and `gb` to come back.
 
+## Unreleased
+
+**Count jumps in files and scrollback**
+
+The current line number now lines up with the relative numbers above and below it in files, Oil and [scrollback](MANUAL.md#scrollback-viewer). Try `3k` to jump to the line marked `3` above the cursor. In an editable file, press `i` or `R` to see absolute numbers in that split. Press `Esc` to restore relative numbers. Scrollback stays read-only.
+
+**Read terminal output with your usual Nixvim movements**
+
+With the paired [Home Manager configuration](https://github.com/n4226/home-manager-config), open tmux scrollback and type `?error`, Enter, then `VY`. The line goes to the clipboard and the live pane returns. The viewer keeps terminal colors and familiar navigation and skips project, language and AI plugins.
+
+| Where | Keys | Action |
+| --- | --- | --- |
+| tmux | `Ctrl-Space v` or `Cmd-Shift-U` in Ghostty on macOS | Read a snapshot of this pane. |
+| Visual | `y` / `Y` | Copy and stay / copy and close. |
+| Normal | `Y` | Copy the whole current line and close. |
+| Paired tmux | `Cmd-Shift-H/J/K/L` or click another pane | Switch panes while keeping scrollback open. |
+| Normal or Visual in paired tmux | `Cmd-Shift-P` or `Ctrl-Space z` | Zoom or restore the pane without losing your place. |
+| Normal or Visual | `q` | Return to the running pane. |
+
+Activate both configurations, reload Ghostty and press `Ctrl-Space r` in tmux. Try [scrollback mode](MANUAL.md#scrollback-viewer) directly with piped text before activation.
+
 ## PR 2
 
 **Switch projects, run tests and review changes without leaving the editor**

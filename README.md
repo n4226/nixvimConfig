@@ -10,6 +10,8 @@
 
 `Space` is the leader. In Normal mode, press the keys in sequence. For example, `Space sh` means Space, then s, then h.
 
+Use [relative line numbers](MANUAL.md#movement-and-editing) in files and scrollback to count jumps like `5j`. Insert and Replace modes show absolute numbers.
+
 | Keys | Action |
 | --- | --- |
 | `Space fp` / `Space ph` | Switch project / check project health. |
@@ -18,6 +20,7 @@
 | `Space mr` | [Toggle Markdown rendering](MANUAL.md#reading-markdown) for this session. |
 | `gf` / `gb` | [Follow a Markdown link](MANUAL.md#following-links-and-finding-sections) from its label / jump back. |
 | `Cmd-j` / `Cmd-k` or `Alt-j` / `Alt-k` | Scroll half a page down / up and recenter. |
+| `Ctrl-Space v` in paired tmux | [Read scrollback](MANUAL.md#scrollback-viewer). Select a line with `V`, then press `Y` to copy and return. |
 | `-` | Open the parent directory in Oil. Press `Enter` to open an entry or `Space qq` to close Oil. |
 | `Space Space` / `Space /` | Find files / search file contents. |
 | `Space b` / `_` | List open buffers / switch to the previous buffer. |

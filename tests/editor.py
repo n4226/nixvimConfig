@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import subprocess
 import sys
 import tempfile
 import time
@@ -63,6 +64,90 @@ def complete(prefix, label, expected, *, inside_call=False):
     n.input("<Tab>")
     wait_for(lambda: n.current.line == expected)
     n.input("<Esc>")
+
+
+def scrollback_checks(editor):
+    # Pipe real stdin without the extra safety flags used by tmux.
+    check = """
+    vim.api.nvim_create_autocmd("VimEnter", { callback = function()
+        local ok, err = pcall(function()
+            assert(vim.v.errmsg == "", vim.v.errmsg)
+            assert(vim.fn.line(".") == 50000 and vim.fn.getline(".") == "last")
+            assert(vim.fn.getline(1):match("vim:") and vim.bo.filetype == "")
+            assert(vim.fn.getline(2) == "red link")
+            local normal = vim.api.nvim_get_hl(0, {name="Normal"})
+            assert(not normal.fg and not normal.bg)
+            local colors = vim.api.nvim_get_hl(0, {name="Scrollback1"})
+            assert(colors.fg == 0xd71c15 and colors.bg == 0x005faf)
+            assert(vim.bo.readonly and not vim.bo.modifiable and not vim.o.write)
+            assert(vim.wo.number and vim.wo.relativenumber)
+            local function gutter(row)
+                return vim.api.nvim_eval_statusline(vim.wo.statuscolumn, {
+                    use_statuscol_lnum = row, maxwidth = 6,
+                }).str
+            end
+            assert(gutter(50000) == "50000 " and gutter(49999) == "    1 ")
+            assert(not pcall(vim.cmd, "write! saved"))
+            assert(not vim.bo.swapfile and not vim.bo.undofile and vim.o.shadafile == "NONE")
+            assert(vim.g.colors_name:match("^tokyonight") and not vim.o.loadplugins)
+            assert(vim.o.clipboard == "unnamedplus")
+            assert(vim.fn.maparg("<A-j>", "n"):lower() == "<c-d>zz")
+            assert(vim.fn.maparg("n", "n") == "nzz")
+            for _, name in ipairs({"cmp", "oil", "codex_ide", "nvim-treesitter", "lspconfig"}) do
+                assert(not package.loaded[name], name)
+            end
+        end)
+        if not ok then
+            io.stderr:write(err)
+            vim.cmd("cquit 1")
+        end
+        vim.cmd("normal q")
+    end })
+    """
+    subprocess.run(
+        [editor, "--headless", "-", "-c", "lua " + check],
+        env=dict(os.environ, NVIM_SCROLLBACK="1", NVIM_CODEX_AUTO="1"),
+        input=(b"# vim: set ft=python ma:\n"
+               b"\033[31;48;5;25mred\033[0m \033]8;;https://example.org\033\\link\033]8;;\033\\\n"
+               + b"output\n" * 49997 + b"last\n\n\n"),
+        check=True, timeout=10,
+    )
+    assert not Path("saved").exists()
+
+
+def line_number_checks():
+    def gutter(row):
+        return n.api.eval_statusline(
+            n.current.window.options["statuscolumn"], {"use_statuscol_lnum": row, "maxwidth": 4}
+        )["str"]
+
+    def numbers(mode, relative):
+        wait_for(lambda: n.eval("mode()") == mode)
+        assert n.current.window.options["number"]
+        assert n.current.window.options["relativenumber"] == relative
+        assert gutter(5) == "  5 "
+        assert gutter(4) == ("  1 " if relative else "  4 ")
+
+    n.current.window.cursor = (5, 0)
+    numbers("n", True)
+    n.input("V")
+    numbers("V", True)
+    n.input("<Esc>")
+    other = n.current.window
+    n.command("split")
+    for key, mode, leave in [("i", "i", "<Esc>"), ("R", "R", "<C-c>")]:
+        n.input(key)
+        numbers(mode, False)
+        assert other.options["relativenumber"]
+        n.input(leave)
+        numbers("n", True)
+    n.command("setlocal norelativenumber")
+    n.input("i")
+    numbers("i", False)
+    n.input("<Esc>")
+    numbers("n", False)
+    n.command("close")
+    numbers("n", True)
 
 
 def manual_startup_checks():
@@ -483,12 +568,14 @@ if __name__ == "__main__":
         Path("codex").chmod(0o700)
         Path("claude").symlink_to(sys.executable)
         os.environ["PATH"] = root + os.pathsep + os.environ["PATH"]
+        scrollback_checks(editor)
         n = pynvim.attach(
             "child",
             argv=[editor, "--embed", "--headless", "-n", "-i", "NONE", str(repo / "MANUAL.md")],
         )
         try:
             manual_startup_checks()
+            line_number_checks()
             n.command("ProjectClear")  # Keep fixture writes in the temporary launch directory.
             navigation_checks(repo)
             markdown_checks()
