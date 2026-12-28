@@ -56,6 +56,9 @@ Run `:CodexStatus` for timings or `:CodexAuto off` to stop. Read [what leaves th
 
 ## Launch options
 
+On a Mac with both checkouts, [set up paired development](https://github.com/n4226/home-manager-config/blob/main/MANUAL.md#develop-both-repos-on-macos)
+to use `codex-nix` for both repos and `rebuild-dev` to test this editor in the local Home Manager build.
+
 From this config checkout, choose one of the following.
 
 | Run | Behavior |

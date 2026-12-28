@@ -1,3 +1,10 @@
+# Paired macOS development
+
+- This editor checkout lives at `~/code/nixvimConfig`. Home Manager consumes it as `nixvim-flake` from a separate repo at `/etc/nix-darwin`. See `/etc/nix-darwin/MANUAL.md` under “Develop both repos on macOS”.
+- For paired changes, read both repos' `AGENTS.md` and check both Git statuses. Keep editor changes here and Fish, tmux and Ghostty changes in Home Manager. Keep diffs and commits separate.
+- `codex-nix` starts a fresh CLI session with both roots. From an existing session run `fish -c 'rebuild-dev'` to build the local pair without activation. New imported files must be Git-tracked. Run the relevant tests in both repos.
+- For release, merge Nixvim first. Update the Home Manager pin only when ready to test that merged revision. Keep local paths out of both flakes and lockfiles.
+
 # Keeping Nixvim easy to learn
 
 Before opening or updating a PR, read README.md, MANUAL.md and the top of CHANGELOG.md. Check the full diff against the target branch, including follow-up commits.
