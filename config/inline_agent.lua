@@ -202,7 +202,7 @@ local function allowed()
   return auto and vim.env.NVIM_AGENT == "codex" and not copilot()
     and (ft == "python" or ft == "swift") and not vim.bo.binary
     and api.nvim_buf_get_name(0) ~= ""
-    and not vim.b.codex_disable and not vim.fn.expand("%:t"):match("^%.env")
+    and not require("projects").external() and not vim.b.codex_disable and not vim.fn.expand("%:t"):match("^%.env")
 end
 
 local function schedule(kind)

@@ -63,5 +63,6 @@ jobs:
           fi
           python3 tests/manual.py
           python3 -m venv "$RUNNER_TEMP/editor"
-          "$RUNNER_TEMP/editor/bin/python" -m pip install pynvim
+          "$RUNNER_TEMP/editor/bin/python" -m pip install pynvim pytest
+          "$RUNNER_TEMP/editor/bin/python" tests/projects.py ./result/bin/nvim
           "$RUNNER_TEMP/editor/bin/python" tests/editor.py ./result/bin/nvim --swift

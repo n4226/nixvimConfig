@@ -1,6 +1,10 @@
 # Michael's Nixvim config
 
+**[What’s new · Features and shortcuts by PR](CHANGELOG.md)**
+
 **[Open the manual](MANUAL.md)** · [Keybindings](MANUAL.md#keybindings) · [Python](MANUAL.md#python) · [Swift](MANUAL.md#swift) · [AI and tmux](MANUAL.md#ai-and-tmux) · [Checks](MANUAL.md#checks)
+
+[Projects, actions and shortcut sheet](MANUAL.md#projects-and-actions) · [Tests](MANUAL.md#running-tests) · [Git review](MANUAL.md#reviewing-changes)
 
 ## Navigation
 
@@ -8,6 +12,8 @@
 
 | Keys | Action |
 | --- | --- |
+| `Space fp` / `Space ph` | Switch project / check project health. |
+| `Space P` / `Space Enter` | Command palette / actions here. |
 | `Space ai` | Open [Intelligence](MANUAL.md#intelligence) to search AI settings, actions and shortcuts. |
 | `Space mr` | [Toggle Markdown rendering](MANUAL.md#reading-markdown) for this session. |
 | `gf` / `gb` | [Follow a Markdown link](MANUAL.md#following-links-and-finding-sections) from its label / jump back. |
@@ -16,9 +22,10 @@
 | `Space Space` / `Space /` | Find files / search file contents. |
 | `Space b` / `_` | List open buffers / switch to the previous buffer. |
 | `gd` / `gr` / `gb` | Go to a definition / find references / jump back. |
-| `Space sh` / `Space sv` | Split horizontally / vertically. |
-| `Alt-Shift-h/j/k/l` | Move left / down / up / right between splits. |
-| `Alt-Shift-p` | Toggle zoom for the current split. |
+| `Space -` / `Space \|` | Split horizontally / vertically. |
+| `Alt-Shift-h/j/k/l` | Move left / down / up / right between splits. Outside tmux, wrap at the edges. |
+| `Space H/J/K/L` | Move the divider left / down / up / right. Keep pressing the letters to repeat. |
+| `Cmd-P` in Ghostty or `Space z` | Toggle editor zoom. `Cmd-Shift-P` still zooms tmux. |
 | `Alt-o` | Switch between a C or C++ header and its implementation. |
 | `Esc` in Terminal mode | Return to Normal mode while keeping the shell running. |
 

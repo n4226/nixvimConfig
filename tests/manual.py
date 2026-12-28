@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-docs = {name: (ROOT / name).read_text() for name in ("README.md", "MANUAL.md")}
+docs = {name: (ROOT / name).read_text() for name in ("README.md", "MANUAL.md", "CHANGELOG.md")}
 errors = []
 
 # Simple GitHub anchors for the plain-text headings used in these documents.
@@ -31,6 +31,11 @@ for name, text in docs.items():
 def display(key):
     """Render this config's Vim notation in the manual's key notation."""
     key = key.replace("<leader>", "Space ").replace("<space>", "Space")
+    key = key.replace("<Bar>", "|").replace("<Bslash>", "\\")
+    if key.endswith("<lt>"):
+        return key[:-4] + "<"
+    if key == "Space >":
+        return key
     key = key.replace("<Esc>[", "Esc [ ").replace("<esc>", "Esc")
     key = key.replace("><", "> <").replace("CR>", "Enter>")
     for short, long in (("C", "Ctrl"), ("D", "Cmd"), ("A", "Alt"), ("S", "Shift")):
@@ -51,15 +56,24 @@ for path in (ROOT / "config").glob("*.nix"):
         re.findall(r'"([^"\n]+)"\s*=\s*(?:\'\'|")\s*(?:cmp\.mapping|actions\.)', source)
     )
 
-markdown = (ROOT / "config/markdown.lua").read_text()
-keys.update(re.findall(r'vim\.keymap\.set\("[^"]+", "([^"]+)"', markdown))
+# Include literal Lua actions, editor splits and Tree-sitter captures.
+for path in (ROOT / "config").glob("*.lua"):
+    source = path.read_text()
+    keys.update(re.findall(r'vim\.keymap\.set\("[^"]+", "([^"]+)",', source))
+    if path.name == "actions.lua":
+        keys.update(re.findall(r'^\s*add\("([^"]+)"', source, re.M))
+    if path.name == "panes.lua":
+        keys.update("<leader>" + key for key in re.findall(r'^\s*map\("([^"]+)"', source, re.M))
+
+objects = (ROOT / "config/workbench.nix").read_text()
+keys.update(re.findall(r'"?([^\s"]+)"?\s*=\s*"@(?:function|class|parameter)\.', objects))
 
 swift = ROOT / "config/snippets/swift.snippets"
 triggers = set(re.findall(r"^snippet (\S+)", swift.read_text(), re.M))
 tables = "\n".join(
     line for line in docs["MANUAL.md"].splitlines() if line.startswith("|")
 )
-documented = set(re.findall(r"`([^`\n]+)`", tables))
+documented = set(re.findall(r"`([^`\n]+)`", tables.replace(r"\|", "|")))
 for missing in sorted(({display(key) for key in keys} | triggers) - documented):
     errors.append(f"MANUAL.md: missing table entry for {missing!r}")
 

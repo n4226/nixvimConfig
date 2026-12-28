@@ -2,6 +2,7 @@
   # Import all your configuration modules here
   imports = [
     ./bufferline.nix
+    ./workbench.nix
     ./telescope.nix
     ./git.nix
     ./lsp.nix
@@ -126,7 +127,7 @@
       {
         key = "-";
         action = "<Cmd>Oil<CR>";
-        options.desc = "Open parent directory in currnet window";
+        options.desc = "Open parent directory in current window";
       }
 
       # exit terminal mode with esc
@@ -134,7 +135,7 @@
         mode = "t";
         key = "<esc>";
         action = "<C-\\><C-n>";
-        options.desc = "Exit Temrinal Mode";
+        options.desc = "Exit Terminal Mode";
       }
 
       # movement
@@ -142,63 +143,75 @@
         mode = "n";
         key = "<D-j>";
         action = "<C-d>zz";
+        options.desc = "Scroll down and center";
       }
       {
         mode = "n";
         key = "<D-k>";
         action = "<C-u>zz";
+        options.desc = "Scroll up and center";
       }
       {
         mode = "v";
         key = "<D-j>";
         action = "<C-d>zz";
+        options.desc = "Scroll down and center";
       }
       {
         mode = "v";
         key = "<D-k>";
         action = "<C-u>zz";
+        options.desc = "Scroll up and center";
       }
       # also bind for Alt key so TMUX can remap D-j to A-j which will be seen here
       {
         mode = "n";
         key = "<A-j>";
         action = "<C-d>zz";
+        options.desc = "Scroll down and center";
       }
       {
         mode = "n";
         key = "<A-k>";
         action = "<C-u>zz";
+        options.desc = "Scroll up and center";
       }
       {
         mode = "v";
         key = "<A-j>";
         action = "<C-d>zz";
+        options.desc = "Scroll down and center";
       }
       {
         mode = "v";
         key = "<A-k>";
         action = "<C-u>zz";
+        options.desc = "Scroll up and center";
       }
       # also bind esc + j and k for iterm remaping of cmd
       {
         mode = "n";
         key = "<Esc>[j";
         action = "<C-d>zz";
+        options.desc = "Scroll down and center";
       }
       {
         mode = "n";
         key = "<Esc>[k";
         action = "<C-u>zz";
+        options.desc = "Scroll up and center";
       }
       {
         mode = "v";
         key = "<Esc>[j";
         action = "<C-d>zz";
+        options.desc = "Scroll down and center";
       }
       {
         mode = "v";
         key = "<Esc>[k";
         action = "<C-u>zz";
+        options.desc = "Scroll up and center";
       }
 
       # other cmds
@@ -207,91 +220,53 @@
         mode = "n";
         key = "_";
         action = "<CMD>b#<CR>";
+        options.desc = "Alternate buffer";
       }
       {
         mode = "n";
         key = "<Esc>[_";
         action = "<CMD>b#<CR>";
+        options.desc = "Alternate buffer";
       }
       # go back (includes oil pages)
       {
         mode = "n";
         key = "gb";
         action = "<C-o>";
+        options.desc = "Jump back";
       }
       # header cpp toggle
       {
         mode = "n"; # normal mode
         key = "<A-o>"; # Alt+o
         action = "<cmd>Ouroboros<CR>";
+        options.desc = "Switch header and implementation";
       }
       {
         mode = "n"; # normal mode
         key = "<Esc>[o"; # Alt+o
         action = "<cmd>Ouroboros<CR>";
+        options.desc = "Switch header and implementation";
       }
 
       {
         mode = "n";
         key = "n";
         action = "nzz";
+        options.desc = "Next match and center";
       }
       {
         mode = "n";
         key = "N";
         action = "Nzz";
+        options.desc = "Previous match and center";
       }
 
       # Tabs
-      {
-        mode = "n";
-        key = "<leader>t";
-        action = "+tab";
-      }
-      {
-        mode = "n";
-        key = "<leader>tn";
-        action = "<CMD>tabnew<CR>";
-        options.desc = "Create new tab";
-      }
-      {
-        mode = "n";
-        key = "<leader>td";
-        action = "<CMD>tabclose<CR>";
-        options.desc = "Close tab";
-      }
-      {
-        mode = "n";
-        key = "<leader>ts";
-        action = "<CMD>tabnext<CR>";
-        options.desc = "Go to the sub-sequent tab";
-      }
-      {
-        mode = "n";
-        key = "<leader>tp";
-        action = "<CMD>tabprevious<CR>";
-        options.desc = "Go to the previous tab";
-      }
-
-      {
-        mode = "n";
-        key = "<leader>td";
-        action = "<CMD>tabclose<CR>";
-        options.desc = "Close tab";
-      }
-      {
-        mode = "n";
-        key = "<leader>ts";
-        action = "<CMD>tabnext<CR>";
-        options.desc = "Go to the sub-sequent tab";
-      }
-      {
-        mode = "n";
-        key = "<leader>tp";
-        action = "<CMD>tabprevious<CR>";
-        options.desc = "Go to the previous tab";
-      }
+      { mode = "n"; key = "<leader>tn"; action = "<Cmd>tabnew<CR>"; options.desc = "Create tab"; }
+      { mode = "n"; key = "<leader>td"; action = "<Cmd>tabclose<CR>"; options.desc = "Close tab"; }
+      { mode = "n"; key = "<leader>ts"; action = "<Cmd>tabnext<CR>"; options.desc = "Next tab"; }
+      { mode = "n"; key = "<leader>tp"; action = "<Cmd>tabprevious<CR>"; options.desc = "Previous tab"; }
     ];
-
   };
 }

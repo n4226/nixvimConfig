@@ -113,8 +113,8 @@ local function stop()
 end
 
 local function start()
-  local cwd = uv.fs_realpath(fn.getcwd())
-  if not cwd or cwd == "/" then return "Open a project directory first" end
+  local cwd = require("projects").root or uv.fs_realpath(fn.getcwd())
+  if not cwd or cwd == "/" or cwd == uv.fs_realpath(fn.expand("~")) then return "Open a project directory first" end
   -- Use the CLI's fallback path so we never take over the desktop app's socket.
   local dir = vim.fs.joinpath(vim.env.TMPDIR or "/tmp", "codex-ipc")
   uv.fs_mkdir(dir, 448) -- 0700

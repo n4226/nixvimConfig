@@ -1,20 +1,9 @@
-{pkgs, ... }:
 {
-  config = {
-    plugins = {
-      undotree = {
-	enable = true;
-      };
-    };
-  };
-  config = {
-    keymaps = [
-      # Splits
-      {
-	mode = "n";
-	key = "<leader>u";
-	action = "<cmd>UndotreeToggle<CR>";
-      }
-    ];
-  };
+  plugins.undotree.enable = true;
+  keymaps = [{
+    mode = "n";
+    key = "<leader>uu";
+    action = "<cmd>UndotreeToggle<CR>";
+    options.desc = "Undo tree";
+  }];
 }

@@ -89,6 +89,16 @@ def manual_startup_checks():
 def navigation_checks(repo):
     # Use the checked-in links from a different cwd. No browser or network needed.
     n.command("edit " + n.funcs.fnameescape(str(repo / "README.md")))
+    assert n.funcs.search("Features and shortcuts by PR", "w")
+    n.input("gf")
+    wait_for(lambda: Path(n.current.buffer.name) == repo / "CHANGELOG.md")
+    assert n.funcs.search("Full manual", "w")
+    n.input("gf")
+    wait_for(lambda: n.current.line == "## Keybindings")
+    n.input("gb")
+    wait_for(lambda: Path(n.current.buffer.name) == repo / "CHANGELOG.md")
+    n.input("gb")
+    wait_for(lambda: Path(n.current.buffer.name) == repo / "README.md")
     assert n.funcs.search("Python", "w")
     origin = n.current.window.cursor
     n.input("gf")
@@ -479,6 +489,7 @@ if __name__ == "__main__":
         )
         try:
             manual_startup_checks()
+            n.command("ProjectClear")  # Keep fixture writes in the temporary launch directory.
             navigation_checks(repo)
             markdown_checks()
             python_checks()

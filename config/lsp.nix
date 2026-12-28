@@ -5,6 +5,7 @@
       notify_on_error = true;
       formatters_by_ft = {
         nix = [ "nixfmt" ];
+        c = [ "clang-format" ];
         cpp = [ "clang-format" ];
         python = [ "ruff_organize_imports" "ruff_format" ];
         swift = {
@@ -42,7 +43,11 @@
     enable = true;
     servers = {
       lua_ls.enable = true;
-      clangd.enable = true;
+      nil_ls.enable = true;
+      clangd = {
+        enable = true;
+        extraOptions.cmd = [ "clangd" "--background-index" "--clang-tidy" "--completion-style=detailed" ];
+      };
 
       basedpyright = {
         enable = true;
