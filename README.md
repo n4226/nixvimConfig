@@ -24,6 +24,7 @@
 | `gd` / `gr` / `gb` | Go to a definition / find references / jump back. |
 | `Space -` / `Space \|` | Split horizontally / vertically. |
 | `Alt-Shift-h/j/k/l` | Move left / down / up / right between splits. |
+| `Space H/J/K/L` | Move the split divider left / down / up / right from either side. |
 | `Space z` | Toggle editor zoom. Cmd-Shift-P still zooms tmux. |
 | `Alt-o` | Switch between a C or C++ header and its implementation. |
 | `Esc` in Terminal mode | Return to Normal mode while keeping the shell running. |

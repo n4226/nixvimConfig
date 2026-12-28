@@ -59,6 +59,22 @@ def checks():
         n.input(key)
         wait(lambda: n.eval('winnr("$")') == 2)
         n.command("only")
+    # The shared divider follows the direction key from either side.
+    for split, axis, negative, positive in [
+        ("vsplit", "width", "H", "L"), ("split", "height", "K", "J"),
+    ]:
+        n.command(split)
+        first, second = n.windows
+        initial = getattr(first, axis)
+        for focused in (second, first):
+            n.current.window = focused
+            n.input(" " + negative)
+            wait(lambda: getattr(first, axis) == initial - 5)
+            n.input(" " + positive)
+            wait(lambda: getattr(first, axis) == initial)
+            assert n.current.window == focused
+        n.command("only")
+    assert n.eval("&cmdheight") == 1
     for key in [" P", " <CR>", " fp"]:
         n.input(key)
         wait(lambda: n.eval("&filetype") == "TelescopePrompt")

@@ -502,11 +502,15 @@ Use Space for editor splits and Ctrl-Space for tmux panes. With the paired Home 
 | --- | --- | --- |
 | Normal | `Space -` / `Space \|` | Split horizontally / vertically. |
 | Normal | `Space \` / `Space _` | Full-height right split / full-width bottom split. |
-| Normal | `Space H` / `Space J` / `Space K` / `Space L` | Decrease width / increase height / decrease height / increase width. |
+| Normal | `Space H` / `Space J` / `Space K` / `Space L` | Move the divider five cells left / down / up / right from either side. |
 | Normal, Insert, Visual, Terminal | `Alt-H` / `Alt-J` / `Alt-K` / `Alt-L` | Focus left / below / above / right. Use uppercase letters. |
 | Normal | `Space z` | Toggle zoom for the current window using `:ZoomWinTabToggle`. |
 | Normal | `Ctrl-w o` / `Ctrl-w Ctrl-o` | ZoomWinTab plugin aliases for zoom. |
 | Terminal | `Esc` | Leave terminal input mode without stopping the shell. Press `i` to type into it again. |
+
+**Try it in Ghostty** Open a right split with `Space |`. Press `Space H` to slide the divider left and `Space L` to move it back. On the right or bottom edge the editor moves the divider on the opposite side. With tmux zoomed, `Cmd-Shift-H` still moves to the left split. A second press at the edge keeps you there until you unzoom.
+
+**If movement skips the editor** After rebuilding the paired Home Manager config, press `Ctrl-Space` then `r` in the running tmux server and reopen Nixvim. The new bindings use the editor's process ID, so a shell or launcher name in tmux no longer prevents movement.
 
 Use `:terminal` to start a shell. Built-in fallbacks are `Ctrl-w s` / `Ctrl-w v` to split and `Ctrl-w h` / `Ctrl-w j` / `Ctrl-w k` / `Ctrl-w l` to move.
 The lowercase `Alt-j` and `Alt-k` shortcuts scroll. The uppercase versions move between windows.

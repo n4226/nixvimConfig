@@ -59,9 +59,11 @@ With the [paired tmux configuration](https://github.com/n4226/home-manager-confi
 | Split right, formerly `Space sv` | `Space \|` (vertical bar) |
 | Split below, formerly `Space sh` | `Space -`. The old `Space sh` now searches help |
 | Full height or full width | `Space \` (backslash) or `Space _` |
-| Resize the editor | `Space H` / `Space L` for width, `Space J` / `Space K` for height |
+| Resize the editor | `Space H` / `Space L` move the divider left / right, `Space J` / `Space K` move it down / up |
 | Zoom | `Space z` for the editor, `Cmd-Shift-P` for tmux |
 | Undo tree, formerly `Space u` | `Space uu` |
+
+**Fixed in this PR** Resizing now moves the divider the same way from either side. Movement works through launchers and stays inside a zoomed tmux pane. After rebuilding Home Manager, reload tmux with `Ctrl-Space r` and reopen Nixvim.
 
 [Split controls and fallbacks](MANUAL.md#splits-and-terminal)
 
