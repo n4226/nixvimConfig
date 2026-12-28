@@ -1,5 +1,7 @@
 # Michael's Nixvim config
 
+**[What’s new · Features and shortcuts by PR](CHANGELOG.md)**
+
 **[Open the manual](MANUAL.md)** · [Keybindings](MANUAL.md#keybindings) · [Python](MANUAL.md#python) · [Swift](MANUAL.md#swift) · [AI and tmux](MANUAL.md#ai-and-tmux) · [Checks](MANUAL.md#checks)
 
 [Projects, actions and shortcut sheet](MANUAL.md#projects-and-actions) · [Tests](MANUAL.md#running-tests) · [Git review](MANUAL.md#reviewing-changes)

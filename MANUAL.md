@@ -1,6 +1,6 @@
 # Nixvim manual
 
-[Project home](README.md) · [Navigation](#navigation) · [Start here](#start-here) · [Keybindings](#keybindings) · [Troubleshooting](#troubleshooting) · [Updating this manual](#updating-this-manual)
+[Project home](README.md) · [What’s new](CHANGELOG.md) · [Navigation](#navigation) · [Start here](#start-here) · [Keybindings](#keybindings) · [Troubleshooting](#troubleshooting) · [Updating this manual](#updating-this-manual)
 
 **Reading in Neovim?** Press `Esc`, put the cursor on a link label and type `gf` (g then f). Type `gb` to come back. Try it on [Swift snippets](#swift-snippets).
 
@@ -368,8 +368,8 @@ Package selection follows the current file inside that root. Markers include pyp
 | `:ProjectPin` / `:ProjectForget` | Toggle a pin / forget local preferences and recent entry after confirmation. Keeps notes and Harpoon marks. Zoxide can still suggest the directory. |
 | `:ProjectSettings` | Toggle formatting, diagnostic lines or pinning. |
 | `Space ph` / `:ProjectHealth` | Inspect project, package, attached servers, environment and available tools. Press q to close. |
-| `Space .` | Open a Markdown scratchpad. Save with :w or save and close with q. Standalone files share a general pad. |
-| `Space P` / `Space Enter` | Search commands and actions / choose an action for this file, language or diagnostic. Pause after Space for Which-key. |
+| `Space .` | Open a Markdown scratchpad. Save with `:w` or save and close with `q`. Standalone files share a general pad. |
+| `Space P` / `Space Enter` | Search commands and actions / choose an action for this file, language or diagnostic. Pause after `Space` for Which-key. |
 | `Space f/` / `Space f.` / `Space fw` | Search package contents / find files beside this file / search the project for this word. |
 | `Space co` / `Space cp` | Search document symbols / preview the first definition in a float. |
 | `Space ee` / `Space ef` | Toggle Trouble for reported diagnostics / current buffer. |
@@ -501,7 +501,7 @@ Use Space for editor splits and Ctrl-Space for tmux panes. With the paired Home 
 | Mode | Key | Action |
 | --- | --- | --- |
 | Normal | `Space -` / `Space \|` | Split horizontally / vertically. |
-| Normal | Space then backslash / `Space _` | Full-height right split / full-width bottom split. |
+| Normal | `Space \` / `Space _` | Full-height right split / full-width bottom split. |
 | Normal | `Space H` / `Space J` / `Space K` / `Space L` | Decrease width / increase height / decrease height / increase width. |
 | Normal, Insert, Visual, Terminal | `Alt-H` / `Alt-J` / `Alt-K` / `Alt-L` | Focus left / below / above / right. Use uppercase letters. |
 | Normal | `Space z` | Toggle zoom for the current window using `:ZoomWinTabToggle`. |
@@ -626,11 +626,15 @@ For each CLI you use, verify [preview, cancellation and rename](#codex-and-claud
 
 ## Updating this manual
 
+For editor or flake changes, also add this PR at the top of [the changelog](CHANGELOG.md).
+Use one `## PR N` heading and a link to the PR. Show what to try, which keys moved and any setup required.
+Update the same entry during review. Run `python3 tests/changelog.py N` with the actual number.
+
 This Markdown file is the editable reference. Keep the [README](README.md) short and link here for details.
 
 1. Update the table for the affected mode, including any conflicting bindings, provider requirements and fallback. Keep the key itself in backticks in a table cell. List aliases separately in the same cell.
 2. If a heading changes, update links here and in the README. Use relative source paths so links work on a PR branch.
-3. Run [the checks](#checks). The [manual checker](tests/manual.py) checks local links, headings and coverage of recognizable key declarations and Swift triggers. It cannot determine effective runtime priority. Inspect the live mapping in the affected mode and buffer.
+3. Run [the checks](#checks). The [manual checker](tests/manual.py) checks local links, headings and coverage of recognizable Nix and Lua key declarations and Swift triggers. It cannot determine effective runtime priority. Inspect the live mapping in the affected mode and buffer.
 4. Include a short reproducible example in the PR and say which providers and platforms you actually tested.
 
 [Back to keybindings](#keybindings) · [Back to start](#nixvim-manual)

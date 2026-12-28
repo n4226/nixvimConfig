@@ -1,0 +1,20 @@
+name: Changelog
+
+on:
+  pull_request:
+    paths:
+      - 'config/**'
+      - 'flake.nix'
+      - 'flake.lock'
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tests/changelog.py "${{ github.event.number }}"

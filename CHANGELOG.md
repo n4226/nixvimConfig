@@ -1,0 +1,140 @@
+# What's new in Nixvim
+
+[Quick start](README.md) · [Full manual](MANUAL.md#keybindings) · [Projects](#pr-2) · [Completion](#pr-1)
+
+Newest changes first. Start in Normal mode unless the table says otherwise.
+`Space fp` means Space, then f, then p. A capital letter means hold Shift for that letter.
+In Neovim, press `gf` on a link to follow it and `gb` to come back.
+
+## PR 2
+
+**Switch projects, run tests and review changes without leaving the editor**
+[View Nixvim #2](https://github.com/n4226/nixvimConfig/pull/2) · [Paired Home Manager #1](https://github.com/n4226/home-manager-config/pull/1)
+
+> **Try this first** · Press **Space** and pause to discover shortcuts. Use **Space P** to search commands.
+> Press **Space Enter** on an error to see actions for that line.
+
+### One project, several packages
+
+Open a file deep in a repository. Lualine shows your project. Follow a definition into a dependency and the project stays put.
+
+```text
+MyApp/                       Space /     Search the whole project
+├── backend/
+│   ├── pyproject.toml       Space f/    Search just this package
+│   └── auth/
+│       └── login.py   ←     Space f.    Find a file beside this one
+└── ios/
+    └── Package.swift
+```
+
+| I want to… | Press | What happens |
+| --- | --- | --- |
+| Return to a project | `Space fp` | Open its last file, or Oil for a new project |
+| Search for this word | `Space fw` | Find matches across the project |
+| Keep a note | `Space .` | Open the project scratchpad. Save and close with `q` |
+| Check my setup | `Space ph` | See the root, package, language servers and tools |
+| Set my own root | `:ProjectHere` | Use this directory. Add `!` to remember it |
+| Check or override the root | `:ProjectRoot` | Show the path, or supply a directory. Add `!` to remember it |
+| Pin a favorite | `:ProjectPin` | Put it near the top of the picker |
+| Change local preferences | `:ProjectSettings` | Toggle diagnostics, formatting or pinning |
+| Forget a project | `:ProjectForget` | Clear saved preferences and recents. Keep notes and marks |
+| Edit a one-off file | `:ProjectClear` | Leave the project. Use `:ProjectDetect` to detect again |
+
+Ordinary files can open without a project. `nvim .` still opens Oil. Preferences and notes stay on this machine. Switching projects leaves tmux alone and stops Codex IDE sharing and automatic Codex requests. [How project detection works](MANUAL.md#projects-and-actions)
+
+### Move between code and the terminal
+
+```text
+┌────── Neovim in one tmux pane ──────┬── tmux pane ──┐
+│    login.py      →    tests.py      →     shell     │
+└─────────────────────────────────────┴───────────────┘
+             Cmd-Shift-L       Cmd-Shift-L
+```
+
+With the [paired tmux configuration](https://github.com/n4226/home-manager-config/pull/1), use `Cmd-Shift-H/J/K/L` in Ghostty or `Alt-Shift-H/J/K/L` for left, down, up and right. Use **Space** to split the editor and **Ctrl-Space** to split tmux.
+
+| Muscle memory | Now |
+| --- | --- |
+| Split right, formerly `Space sv` | `Space \|` (vertical bar) |
+| Split below, formerly `Space sh` | `Space -`. The old `Space sh` now searches help |
+| Full height or full width | `Space \` (backslash) or `Space _` |
+| Resize the editor | `Space H` / `Space L` for width, `Space J` / `Space K` for height |
+| Zoom | `Space z` for the editor, `Cmd-Shift-P` for tmux |
+| Undo tree, formerly `Space u` | `Space uu` |
+
+[Split controls and fallbacks](MANUAL.md#splits-and-terminal)
+
+### Edit a whole function
+
+| Task | Keys |
+| --- | --- |
+| Select a function, select its body, change its body | `vaf` · `vif` · `cif` |
+| Copy a class or select an argument | `yac` · `via` |
+| Jump to the next or previous function | `]f` · `[f` |
+| Jump to the next or previous argument | `]a` · `[a` |
+| Swap an argument forward or back | `Space >` · `Space <` |
+| Split a call across lines or join it again | `gS` |
+| Find a symbol or peek at its definition | `Space co` · `Space cp` |
+
+Tree-sitter objects depend on the language. Indentation follows EditorConfig when available and is otherwise inferred. The editor highlights the current indentation scope and color values in supported files. [Structural editing](MANUAL.md#structural-editing)
+
+### Run a test and review the fix
+
+**In a trusted Python or Go project**, put the cursor in a test and follow this loop.
+
+```text
+Space rn       →   Space ro       →   edit and save   →   Space rl
+Run nearest        Read output                            Run again
+```
+
+| Task | Keys |
+| --- | --- |
+| Test the file, toggle watch, show Neotest summary | `Space rf` · `Space rw` · `Space rs` |
+| Test the package or check the project | `Space ra` · `Space rP` |
+| Move between changes and preview one | `]h` · `[h` · `Space gp` |
+| Stage a hunk or selected lines | `Space ga` in Normal or Visual mode |
+| Discard a hunk with confirmation | `Space gr` |
+| See blame, file diff or file history | `Space gb` · `Space gd` · `Space gl` |
+| Open or close a multi-file review | `Space gv` · `Space gx` |
+| Open LazyGit, switch worktrees, open a line on GitHub | `Space gg` · `Space gw` · `Space gB` |
+
+Neotest handles Python and Go. SwiftPM, Nix, Rust and C/C++ use package commands. Python's project check runs BasedPyright. Read [test prerequisites](MANUAL.md#running-tests) and [Git controls](MANUAL.md#reviewing-changes).
+
+### Get help without losing your place
+
+| Task | Keys |
+| --- | --- |
+| Toggle the explanation below the current error | `Space ud` or `:DiagnosticLines` |
+| Show reported diagnostics or this file's diagnostics | `Space ee` · `Space ef` |
+| Open quickfix or the location list | `Space eq` · `Space el` |
+| Inspect references or the symbol outline | `Space er` · `Space es` |
+| Toggle format on save, initially off | `Space uf` or `:FormatOnSave` |
+| Find a notification you missed | `Space un` or `:NotificationHistory` |
+| Toggle Zen mode or preview a local image in Oil | `Space uz` · `Space ui` |
+
+Nix gains nil and nixfmt. C and C++ gain clang-format, background indexing and clang-tidy checks. Go, Rust, TypeScript, Bash and YAML servers use your PATH. Files larger than 1 MiB get reduced tooling. [Language setup](MANUAL.md#other-languages)
+
+---
+
+**Between PRs** · [Intelligence menu and IDE sharing](https://github.com/n4226/nixvimConfig/commit/7d26d751356d144067cdf53c249e3e37d84b723e)
+
+This change landed directly on main. Open `Space ai` to choose a provider, `Space at` to toggle automatic Codex predictions and `Space as` to see status. `Space ad` toggles sharing file paths and selections with Codex. [What leaves the editor](MANUAL.md#what-leaves-the-editor)
+
+## PR 1
+
+**Complete Python and Swift code, then review optional AI edits**
+[View Nixvim #1](https://github.com/n4226/nixvimConfig/pull/1) · [Completion guide](MANUAL.md#completion-and-snippets)
+
+| Try it | Keys |
+| --- | --- |
+| Pick a completion in Insert mode | `Ctrl-n` / `Ctrl-p`, then `Ctrl-y` |
+| Write an async Swift function | Type `funca`, then use `Tab` to move through fields |
+| Request an inline suggestion in Insert mode | `Ctrl-x Ctrl-a` with a configured provider |
+| Ask for a rewrite or a diagnostic fix | Visual `Space ae` · Normal `Space af` |
+| Review a related edit, apply it or reject it | `Space an` · `Space aa` · `Space ax` |
+| Suggest a new name and confirm an LSP rename | `Space ar` |
+| Copy a file and line reference for tmux | `Space cy` |
+| Toggle Markdown rendering and follow links | `Space mr` · `gf` · `gb` |
+
+Python gained BasedPyright and Ruff. Swift uses the project's SourceKit toolchain. Codex and Claude actions need their respective CLIs. Copilot is a separate package. [AI setup and review](MANUAL.md#ai-and-tmux)
