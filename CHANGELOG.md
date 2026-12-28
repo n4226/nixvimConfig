@@ -59,11 +59,13 @@ With the [paired tmux configuration](https://github.com/n4226/home-manager-confi
 | Split right, formerly `Space sv` | `Space \|` (vertical bar) |
 | Split below, formerly `Space sh` | `Space -`. The old `Space sh` now searches help |
 | Full height or full width | `Space \` (backslash) or `Space _` |
-| Resize the editor | `Space H` / `Space L` move the divider left / right, `Space J` / `Space K` move it down / up |
-| Zoom | `Space z` for the editor, `Cmd-Shift-P` for tmux |
+| Resize the editor | `Space H/J/K/L` moves the divider left / down / up / right. Hold or repeat the letters without Space. |
+| Zoom | `Cmd-P` in Ghostty or `Space z` for the editor, `Cmd-Shift-P` for tmux |
 | Undo tree, formerly `Space u` | `Space uu` |
 
-**Fixed in this PR** Resizing now moves the divider the same way from either side. Movement works through launchers and stays inside a zoomed tmux pane. After rebuilding Home Manager, reload tmux with `Ctrl-Space r` and reopen Nixvim.
+**Try it** From the rightmost split in a zoomed or single tmux pane, press `Cmd-Shift-L` to wrap to the left. Up and down wrap too. Type `Space H H L` to resize twice left and once right. Pause for half a second or press another key to finish.
+
+After rebuilding the paired Home Manager config, reload Ghostty’s settings, press `Ctrl-Space r` in tmux and reopen Nixvim.
 
 [Split controls and fallbacks](MANUAL.md#splits-and-terminal)
 

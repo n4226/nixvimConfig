@@ -20,7 +20,7 @@ end
 
 -- Move the shared border in screen coordinates. At the right or bottom
 -- edge, the neighbouring window owns the divider we want to drag.
-local function resize(key)
+local function drag_divider(key)
   if vim.api.nvim_win_get_config(0).relative ~= "" then return end
   local horizontal = key == "h" or key == "l"
   local current = vim.fn.winnr()
@@ -30,18 +30,64 @@ local function resize(key)
     if owner == current then return end
   end
   local drag = horizontal and vim.fn.win_move_separator or vim.fn.win_move_statusline
-  drag(owner, (key == "h" or key == "k") and -5 or 5)
+  return drag(owner, (key == "h" or key == "k") and -5 or 5) == 1
 end
 
+-- Match tmux's 500 ms repeat window without blocking input or permanently
+-- shadowing normal commands (notably J to join lines and K for LSP help).
+local repeat_ns = vim.api.nvim_create_namespace("nixvim_resize")
+local stop_repeat
+local function resize(key)
+  if stop_repeat then stop_repeat() end
+  if not drag_divider(key) then return end
+  local buf = vim.api.nvim_get_current_buf()
+  local saved = {}
+  local timer, leave
+  local function stop()
+    if stop_repeat ~= stop then return end
+    stop_repeat = nil
+    vim.fn.timer_stop(timer)
+    vim.on_key(nil, repeat_ns)
+    vim.api.nvim_del_autocmd(leave)
+    for lhs, old in pairs(saved) do
+      vim.keymap.del("n", lhs, { buffer = buf })
+      if old.buffer == 1 then vim.fn.mapset("n", false, old) end
+    end
+  end
+  local function extend()
+    if timer then vim.fn.timer_stop(timer) end
+    timer = vim.fn.timer_start(500, stop)
+  end
+  stop_repeat = stop
+  for _, lhs in ipairs({ "H", "J", "K", "L" }) do
+    saved[lhs] = vim.fn.maparg(lhs, "n", false, true)
+    vim.keymap.set("n", lhs, function()
+      drag_divider(lhs:lower())
+      extend()
+    end, { buffer = buf, nowait = true })
+  end
+  vim.on_key(function(_, typed)
+    if typed ~= "" and not saved[typed] then stop() end
+  end, repeat_ns)
+  leave = vim.api.nvim_create_autocmd({ "BufLeave", "WinLeave", "ModeChanged" }, { callback = stop })
+  extend()
+end
+
+local opposite = { h = "l", j = "k", k = "j", l = "h" }
 local function move(key, direction)
   if vim.api.nvim_win_get_config(0).relative ~= "" or vim.fn.pumvisible() == 1 then return end
-  local target = vim.fn.winnr(key)
-  if target ~= vim.fn.winnr() then
-    vim.api.nvim_set_current_win(vim.fn.win_getid(target))
-  elseif tmux then
-    vim.system({ "tmux", "if-shell", "-Ft", pane, "#{==:#{window_zoomed_flag},0}",
-      "select-pane -t " .. pane .. " -" .. direction })
+  local current, target = vim.fn.winnr(), vim.fn.winnr(key)
+  if target == current and tmux then
+    -- Decide in tmux so a zoomed window never receives select-pane (which
+    -- would unzoom it). A single-pane window has the same visible layout.
+    local result = vim.system({ "tmux", "if-shell", "-Ft", pane,
+      "#{||:#{window_zoomed_flag},#{==:#{window_panes},1}}", "display-message -p wrap",
+      "select-pane -t " .. pane .. " -" .. direction }, { text = true }):wait(250)
+    if result.stdout == "wrap\n" then
+      target = vim.fn.winnr(vim.fn.winnr("$") .. opposite[key])
+    end
   end
+  if target ~= current then vim.api.nvim_set_current_win(vim.fn.win_getid(target)) end
 end
 
 function M.setup()
@@ -53,6 +99,7 @@ function M.setup()
   map("<Bslash>", "botright vsplit", "Full-height split right")
   map("_", "botright split", "Full-width split below")
   map("z", "ZoomWinTabToggle", "Zoom editor window")
+  vim.keymap.set("n", "<A-p>", "<Cmd>ZoomWinTabToggle<CR>", { desc = "Zoom editor window" })
   for key, item in pairs({
     h = { "L", "left" }, l = { "R", "right" },
     j = { "D", "down" }, k = { "U", "up" },

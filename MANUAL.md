@@ -496,19 +496,21 @@ Auto-pairs handles brackets and quotes as you type. Defaults are two spaces with
 
 ## Splits and terminal
 
-Use Space for editor splits and Ctrl-Space for tmux panes. With the paired Home Manager bindings, Cmd-Shift-H/J/K/L moves through editor windows then crosses the outer edge into tmux. Floats and zoomed panes keep focus. SSH and unpaired editors retain native tmux navigation.
+Use Space for editor splits and Ctrl-Space for tmux panes. With the paired Home Manager bindings, Cmd-Shift-H/J/K/L moves through editor windows then crosses the outer edge into tmux. When tmux is zoomed or has a single pane, movement wraps to the opposite split along the same axis. Floating pickers keep focus. SSH and unpaired editors retain native tmux navigation.
 
 | Mode | Key | Action |
 | --- | --- | --- |
 | Normal | `Space -` / `Space \|` | Split horizontally / vertically. |
 | Normal | `Space \` / `Space _` | Full-height right split / full-width bottom split. |
-| Normal | `Space H` / `Space J` / `Space K` / `Space L` | Move the divider five cells left / down / up / right from either side. |
+| Normal | `Space H` / `Space J` / `Space K` / `Space L` | Move the divider five cells left / down / up / right. Repeat H/J/K/L without Space within half a second. |
 | Normal, Insert, Visual, Terminal | `Alt-H` / `Alt-J` / `Alt-K` / `Alt-L` | Focus left / below / above / right. Use uppercase letters. |
-| Normal | `Space z` | Toggle zoom for the current window using `:ZoomWinTabToggle`. |
+| Normal | `Cmd-P` in Ghostty / `Alt-p` / `Space z` | Toggle editor zoom with `:ZoomWinTabToggle`. Use `Cmd-Shift-P` for tmux. |
 | Normal | `Ctrl-w o` / `Ctrl-w Ctrl-o` | ZoomWinTab plugin aliases for zoom. |
 | Terminal | `Esc` | Leave terminal input mode without stopping the shell. Press `i` to type into it again. |
 
-**Try it in Ghostty** Open a right split with `Space |`. Press `Space H` to slide the divider left and `Space L` to move it back. On the right or bottom edge the editor moves the divider on the opposite side. With tmux zoomed, `Cmd-Shift-H` still moves to the left split. A second press at the edge keeps you there until you unzoom.
+**Try it in Ghostty** Open a right split with `Space |`. Press `Space H H H L` to slide the divider left three times and back once. Each press restarts the half-second timer. Pause or press another key to return to ordinary commands. The direction stays the same from either side.
+
+Press `Cmd-Shift-P` to zoom the tmux pane. From the rightmost split, press `Cmd-Shift-L` to wrap to the leftmost split. Press `Cmd-P` to zoom just that split and again to restore the editor layout. The tmux pane stays zoomed throughout.
 
 **If movement skips the editor** After rebuilding the paired Home Manager config, press `Ctrl-Space` then `r` in the running tmux server and reopen Nixvim. The new bindings use the editor's process ID, so a shell or launcher name in tmux no longer prevents movement.
 

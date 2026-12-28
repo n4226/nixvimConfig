@@ -70,10 +70,32 @@ def checks():
             n.current.window = focused
             n.input(" " + negative)
             wait(lambda: getattr(first, axis) == initial - 5)
-            n.input(" " + positive)
+            n.input(positive)
             wait(lambda: getattr(first, axis) == initial)
             assert n.current.window == focused
         n.command("only")
+    # The leader is only needed once. Repeat or reverse, then restore
+    # buffer-local commands on timeout or the first unrelated key.
+    n.command("vsplit")
+    left = n.windows[0]
+    initial = left.width
+    n.exec_lua('vim.keymap.set("n", "K", function() vim.g.k_test = true end, {buffer = true})')
+    n.input(" HHHLL")
+    wait(lambda: left.width == initial - 5)
+    n.input("L")
+    wait(lambda: left.width == initial)
+    time.sleep(0.65)
+    n.input("K")
+    wait(lambda: n.vars.get("k_test", False))
+    n.vars["k_test"] = False
+    n.input(" H<Esc>K")
+    wait(lambda: n.vars["k_test"])
+    n.exec_lua('vim.keymap.del("n", "K", {buffer = true})')
+    n.input("<A-p>")
+    wait(lambda: len(n.tabpages) == 2 and len(n.current.tabpage.windows) == 1)
+    n.input("<A-p>")
+    wait(lambda: len(n.tabpages) == 1 and len(n.current.tabpage.windows) == 2)
+    n.command("only")
     assert n.eval("&cmdheight") == 1
     for key in [" P", " <CR>", " fp"]:
         n.input(key)
