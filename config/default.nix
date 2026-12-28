@@ -63,6 +63,7 @@
     enableMan = true;
 
     extraPlugins = with pkgs.vimPlugins; [
+      modicator-nvim
       vim-be-good
       (pkgs.vimUtils.buildVimPlugin {
         pname = "ouroboros.nvim";
@@ -77,9 +78,17 @@
       zoomwintab-vim
     ];
 
+    # Let Modicator pick up Lualine's mode colors after theme setup.
+    extraConfigLuaPost = ''
+      require("modicator").setup()
+    '';
+
     opts = {
       number = true;
       relativenumber = true;
+      termguicolors = true;
+      cursorline = true;
+      cursorlineopt = "number";
 
       #indenting
       tabstop = 2;

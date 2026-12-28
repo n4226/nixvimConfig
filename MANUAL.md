@@ -422,7 +422,9 @@ Use the first four marks for files you switch between repeatedly. These slots be
 | Normal | `Space x` | Run `chmod +x` on the current file. This changes filesystem permissions. |
 | Normal | `gf` | [Follow a Markdown link](#following-links-and-finding-sections) or open the file under the cursor. Use `:normal! gf` to force ordinary file lookup. |
 
-**Other defaults.** The editor shows absolute and relative line numbers, keeps eight lines of scroll context where possible, uses persistent undo, searches incrementally and enables US English spelling.
+**Line numbers.** The current line shows its absolute number. Modicator colors it to match Lualine’s mode indicator. Other lines show their distance from the cursor.
+
+**Other defaults.** The editor keeps eight lines of scroll context where possible, uses persistent undo, searches incrementally and enables US English spelling.
 Use `]s` / `[s` for spelling issues, `z=` for suggestions and `:setlocal nospell` to turn checking off in this buffer (built-in).
 Neovim 0.10 provides `gcc` for line comments and Visual `gc` for a selection.
 Auto-pairs handles brackets and quotes as you type. Defaults are two spaces with expanded tabs, subject to filetype settings.
