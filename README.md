@@ -24,6 +24,7 @@ Use [relative line numbers](MANUAL.md#movement-and-editing) in files and scrollb
 | `-` | Open the parent directory in Oil. Press `Enter` to open an entry or `Space qq` to close Oil. |
 | `Space Space` / `Space /` | Find files / search file contents. |
 | `Space b` / `_` | List open buffers / switch to the previous buffer. |
+| `sa_)` / Visual `sa"` | [Surround](MANUAL.md#surround-text) the line with parentheses / the selection with double quotes. Pause after `s` for more. |
 | `gd` / `gr` / `gb` | Go to a definition / find references / jump back. |
 | `Space -` / `Space \|` | Split horizontally / vertically. |
 | `Alt-Shift-h/j/k/l` | Move left / down / up / right between splits. Outside tmux, wrap at the edges. |

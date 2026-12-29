@@ -153,9 +153,18 @@ function M.setup()
   api.nvim_create_user_command("NotificationHistory", M.notifications, {})
   require("guess-indent").setup({ auto_cmd = false })
   require("mini.splitjoin").setup()
+  require("mini.surround").setup()
+  -- A pause before which-key attaches must not substitute the selection.
+  vim.keymap.set({ "n", "x" }, "s", "<Nop>")
   require("mini.indentscope").setup({ draw = { animation = require("mini.indentscope").gen_animation.none() } })
   require("colorizer").setup({ filetypes = { "css", "html", "lua", "nix", "javascript", "typescript", "json", "swift" } })
-  require("which-key").setup({ delay = 300, triggers = { { "<leader>", mode = { "n", "x" } } } })
+  require("which-key").setup({
+    delay = 300,
+    triggers = {
+      { "<leader>", mode = { "n", "x" } },
+      { "s", mode = { "n", "x" } },
+    },
+  })
   require("which-key").add({
     { "<leader>a", group = "Intelligence" }, { "<leader>c", group = "Code" },
     { "<leader>e", group = "Diagnostics" }, { "<leader>f", group = "Find" },

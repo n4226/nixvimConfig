@@ -8,6 +8,17 @@ In Neovim, press `gf` on a link to follow it and `gb` to come back.
 
 ## Unreleased
 
+**Wrap an expression in brackets or quotes**
+
+Rebuild and reopen Nixvim. On the `y` in `x + y`, type `sa_)` for `(x + y)`, `sa_"` for `"x + y"` or `sa_}` for `{x + y}`. [More examples](MANUAL.md#surround-text).
+
+| Mode | Keys | Action |
+| --- | --- | --- |
+| Normal / Visual | `s` | Show surround shortcuts. Substitute with `cl` / `c` instead of `s`. |
+| Normal / Visual | `sa` | Wrap a motion or selection. |
+| Normal | `sd` / `sr` | Delete / replace a pair. |
+| Normal | `sf` / `sF` / `sh` / `sn` | Find right / left, highlight or set the search range. |
+
 **Copilot while typing and Codex after Esc**
 
 From this checkout, run `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#copilot -- .` with Codex signed in. Run `:Copilot setup` once. Start a function in C#, Rust, Swift or another [enabled language](config/copilot.nix) and pause. Tab accepts a suggestion and Ctrl-e dismisses it. In Python and Swift, press Esc after editing and pause for a related Codex change. The standalone default package keeps Codex typing predictions.

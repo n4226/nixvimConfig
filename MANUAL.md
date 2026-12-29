@@ -402,6 +402,30 @@ Project data lives under `stdpath("state")/projects/<hash>/` on the current mach
 
 Objects depend on the language's Tree-sitter queries. Indentation is inferred on read with EditorConfig taking precedence. The active indentation scope and color literals in supported filetypes are highlighted. Files larger than 1 MiB open as bigfile with reduced tooling, including disabled completion and automatic suggestions.
 
+### Surround text
+
+Press `s` without Space and pause for the which-key menu. In Normal mode, type `sa`, a motion or text object, then the delimiter. In Visual mode, select the text first and type `sa` followed by the delimiter.
+
+With the cursor on `y` in `x + y`, try one of these. The `_` motion after `sa` takes the line and preserves indentation. On its own in Normal mode, `_` still switches buffers.
+
+| Keys | Result |
+| --- | --- |
+| `sa_)` / `sa_(` | `(x + y)` / `( x + y )` |
+| `sa_"` / `sa_}` | `"x + y"` / `{x + y}` |
+| `saiw]` | `x + [y]` |
+
+In `result = x + y`, start on `y` and type `v2bsa)` to get `result = (x + y)`. The `v2b` selects back to `x`. Use a closing bracket for a tight fit or an opening bracket for spaces inside.
+
+| Keys | Action |
+| --- | --- |
+| `s` | Show surround actions. To substitute a character use `cl` in Normal mode or `c` for a Visual selection. |
+| `sa` | Add a pair in Normal or Visual mode. |
+| `sd` / `sr` | Delete / replace a pair. Inside parentheses, `sd)` removes them and `sr)"` changes them to double quotes. |
+| `sf` / `sF` / `sh` | Jump to the right / left delimiter or highlight the pair. Follow with its identifier, e.g. `sh)`. |
+| `sn` | Change how many neighboring lines mini.surround searches (default 20). |
+
+If only the last word changes, check the selection before pressing `sa`. If the menu hasn't loaded yet, type the full sequence together. See `:help mini.surround` for more pairs and search options.
+
 ### Running tests
 
 Only run tests and build commands in trusted projects. Neotest loads on demand for Python and Go. Supply the test environment yourself, for example pytest in the package's .venv. A selected test can execute code in the checkout.

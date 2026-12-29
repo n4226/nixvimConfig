@@ -150,6 +150,37 @@ def line_number_checks():
     numbers("n", True)
 
 
+def surround_checks():
+    open_file("surround.txt", ["  x + y", "result = x + y"], set())
+
+    def menu_contains(label):
+        return any(
+            label in line for window in n.windows
+            if window.buffer.options["filetype"] == "wk" for line in window.buffer[:]
+        )
+
+    # Which-key installs its buffer-local triggers asynchronously on mode changes.
+    def menu_ready(mode):
+        return "which-key-trigger" in n.funcs.maparg("s", mode, False, True).get("desc", "")
+
+    wait_for(lambda: menu_ready("n"))
+    n.input("gg$s")
+    wait_for(lambda: menu_contains("Add surrounding"))
+    n.input("a_)")
+    wait_for(lambda: n.current.line == "  (x + y)")
+    n.input('sr)"')
+    wait_for(lambda: n.current.line == '  "x + y"')
+    n.input('sd"')
+    wait_for(lambda: n.current.line == "  x + y")
+    n.input("G$v2b")
+    wait_for(lambda: n.eval("mode()") == "v" and menu_ready("x"))
+    n.input("s")
+    wait_for(lambda: menu_contains("Add surrounding to selection"))
+    n.input("a}")
+    wait_for(lambda: n.current.line == "result = {x + y}")
+    n.command("bwipeout!")
+
+
 def manual_startup_checks():
     # A Markdown file passed on the command line loads during editor startup.
     # Check the real manual before any :edit or filetype changes.
@@ -633,6 +664,7 @@ if __name__ == "__main__":
             line_number_checks()
             n.command("ProjectClear")  # Keep fixture writes in the temporary launch directory.
             navigation_checks(repo)
+            surround_checks()
             markdown_checks()
             python_checks()
             agent_checks()
