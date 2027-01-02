@@ -78,10 +78,13 @@ local function move(key, direction)
   if vim.api.nvim_win_get_config(0).relative ~= "" or vim.fn.pumvisible() == 1 then return end
   local current, target = vim.fn.winnr(), vim.fn.winnr(key)
   if target == current and tmux then
-    -- Decide in tmux so a zoomed window never receives select-pane (which
-    -- would unzoom it). A single-pane window has the same visible layout.
-    local result = vim.system({ "tmux", "if-shell", "-Ft", pane,
-      "#{||:#{window_zoomed_flag},#{==:#{window_panes},1}}", "display-message -p wrap",
+    -- Keep tmux zoom while there are editor splits to navigate. With one
+    -- editor window, native select-pane can unzoom and reach the hidden panes.
+    local wrap = "#{==:#{window_panes},1}"
+    if vim.fn.winnr("$") > 1 then
+      wrap = "#{||:#{window_zoomed_flag}," .. wrap .. "}"
+    end
+    local result = vim.system({ "tmux", "if-shell", "-Ft", pane, wrap, "display-message -p wrap",
       "select-pane -t " .. pane .. " -" .. direction }, { text = true }):wait(250)
     if result.stdout ~= "wrap\n" then return end
   end

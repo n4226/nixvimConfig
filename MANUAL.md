@@ -556,7 +556,7 @@ Auto-pairs handles brackets and quotes as you type. Defaults are two spaces with
 
 ## Splits and terminal
 
-Use Space for editor splits and Ctrl-Space for tmux panes. With the paired Home Manager bindings, Cmd-Shift-H/J/K/L moves through editor windows then crosses the outer edge into tmux. Outside tmux, in a zoomed pane or in a single-pane window, movement wraps to the opposite split along the same axis. Floating pickers keep focus. SSH and unpaired editors retain native tmux navigation.
+Use Space for editor splits and Ctrl-Space for tmux panes. With the paired Home Manager bindings, Cmd-Shift-H/J/K/L moves through editor windows then crosses the outer edge into tmux. With multiple editor splits, movement wraps to the opposite split along the same axis outside tmux and in zoomed or single-pane tmux windows. When the active Neovim tab shows one window, the movement keys can unzoom tmux and focus another pane. Floating pickers keep focus. SSH and unpaired editors retain native tmux navigation.
 
 | Mode | Key | Action |
 | --- | --- | --- |

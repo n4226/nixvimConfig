@@ -8,6 +8,10 @@ In Neovim, press `gf` on a link to follow it and `gb` to come back.
 
 ## Unreleased
 
+**Move directly out of a zoomed tmux pane**
+
+After rebuilding and reopening paired Nixvim, zoom the right tmux pane with `Cmd-Shift-P` in Ghostty. With one window in the active Neovim tab, press `Cmd-Shift-H` to unzoom and focus the left pane in one keystroke. With multiple editor splits, movement still wraps inside the zoomed pane.
+
 **Local AI is the default on Apple Silicon**
 
 Run `nix run . -- .` or reopen `vim` or `nvim` after activating the paired Home Manager update. Pause after typing `return ` in an addition function and press Tab. [Local AI](MANUAL.md#local-ai-on-apple-silicon) bundles Sweep and uses cached Qwen through MLX for fixes, edits and rename suggestions. The old `#trial` alias still works. Use `#classic` for the previous standalone default. Intel Macs and Linux keep their defaults.
