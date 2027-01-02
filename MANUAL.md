@@ -104,6 +104,31 @@ Check the definition and use before saving with `:w`. All these steps work with 
 
 ## AI and tmux
 
+### Local AI trial
+
+On Apple Silicon run `nix run .#trial -- example.py` from this checkout. From a project directory use `nix run ~/code/nixvimConfig#trial -- .`. This separate Neovim 0.12 package starts two loopback servers per editor. Allow a few seconds for warmup and close the editor to release memory. The installed editor still uses the regular settings below.
+
+| Keys | Trial behavior |
+| --- | --- |
+| `Space ai` | Open five actions. The title shows Local or Codex. |
+| `Space ae` | Describe an edit to the current line in Normal mode or the selected text in Visual mode. |
+| `Space ac` | Toggle local / Codex for manual requests across all buffers until you switch back or close Neovim. |
+| `Space ar` | Suggest a name and confirm the rename with the language server. |
+| `Space ca` / `Space af` | Ask the language server for actions / preview a fix for the current diagnostic. |
+| `Space at` / `Space as` | Toggle CursorTab predictions / show CursorTab status. |
+| `Ctrl-x Ctrl-a` in Insert / `Space an` in Normal | Request a prediction from the selected provider. |
+| `Tab` / `Shift-Tab` in Insert | Accept or jump / accept part. |
+| `Ctrl-e` in Normal or Insert | Dismiss a suggestion or cancel a pending request. In Normal mode it scrolls down when idle. |
+| `Space aa` / `Space ax` | Apply a manual preview / dismiss a preview or CursorTab suggestion. Tab also applies a fix. |
+
+CursorTab uses Sweep 1.5B through llama.cpp. The trial downloads its weights on first build. For local fixes, rewrites and renames, install `mlx_lm.server` on PATH and cache `mlx-community/Qwen3-Coder-30B-A3B-Instruct-4bit` before launch. MLX runs offline. If unavailable, use `Space ca`. There is no automatic cloud fallback. For example, on `print(42)` press `Space ae` and enter “Print 17 instead”. Review the preview and press Tab. Local rewrites send Qwen only the filetype, target and instruction.
+
+Each trial starts local, even with `NVIM_AGENT=codex`. Press `Space ac` once for Codex and again to return to local. While Codex is selected, edits, fixes, rename suggestions and explicitly requested predictions send [nearby code](#what-leaves-the-editor) through the signed-in Codex CLI. Automatic suggestions always use local Sweep. `Space at` controls CursorTab independently. `Space as` shows its status.
+
+Run `nix build .#trial` and `uv run --with pynvim python tests/trial.py ./result/bin/nvim` to test the real models with synthetic Python code.
+
+### Regular packages
+
 The Copilot package uses Copilot while typing and can ask Codex for related edits after Esc. Keep project planning, chat, cross-file edits and test runs in the separate agent pane. You can leave `NVIM_AGENT` unset and still use Copilot and the tmux shortcut.
 
 ### Intelligence

@@ -76,7 +76,9 @@ function M.preview(req, ns, text, accept)
   })
   api.nvim_buf_set_extmark(req.buf, ns, last, 0, { virt_lines = additions })
   -- Never overwrite a user's existing Normal-mode Tab mapping.
-  if vim.fn.maparg("<Tab>", "n") == "" and vim.fn.maparg("<C-i>", "n") == "" then
+  local mapping = vim.fn.maparg("<Tab>", "n", false, true)
+  if (vim.tbl_isempty(mapping) and vim.fn.maparg("<C-i>", "n") == "")
+      or (vim.g.local_trial and mapping.desc == "Accept prediction or jump" and mapping.buffer == 0) then
     vim.keymap.set("n", "<Tab>", accept, { buffer = req.buf, desc = "Review inline edit" })
     req.tab = true
   end

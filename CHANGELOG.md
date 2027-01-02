@@ -8,6 +8,18 @@ In Neovim, press `gf` on a link to follow it and `gb` to come back.
 
 ## Unreleased
 
+**Try local autocomplete and error fixes on Apple Silicon**
+
+Run `nix run .#trial -- .` to open the project in Oil, then open a Python file. Pause after typing `return ` in an addition function and press Tab. The [trial](MANUAL.md#local-ai-trial) bundles Sweep and uses cached Qwen for fixes, edits and rename suggestions.
+
+| Mode | Trial shortcuts |
+| --- | --- |
+| Normal / Visual | `Space ai` shows the active provider. `Space ae` edits the current line or selection. |
+| Normal / Visual | `Space ac` toggles Codex for manual requests in all buffers. Each session starts local. Automatic predictions stay local. |
+| Normal | `Space ca` shows language actions. `Space af` previews a fix. |
+| Insert | `Tab` accepts and `Shift-Tab` accepts part of a prediction. |
+| Normal / Insert | `Ctrl-e` dismisses suggestions and edit previews. Normal-mode scrolling still works when idle. |
+
 **Wrap an expression in brackets or quotes**
 
 Rebuild and reopen Nixvim. On the `y` in `x + y`, type `sa_)` for `(x + y)`, `sa_"` for `"x + y"` or `sa_}` for `{x + y}`. [More examples](MANUAL.md#surround-text).

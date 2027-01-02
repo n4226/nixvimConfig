@@ -66,6 +66,8 @@ Run `:CodexStatus` for timings or `:CodexAuto off` to stop. Read [what leaves th
 
 ## Launch options
 
+On Apple Silicon, try [local predictions and fixes](MANUAL.md#local-ai-trial) with `nix run .#trial -- .`. Use `Space ae` to edit a line or selection and `Space ac` to switch manual requests between local and Codex. The installed editor stays unchanged.
+
 On a Mac with both checkouts, [set up paired development](https://github.com/n4226/home-manager-config/blob/main/MANUAL.md#develop-both-repos-on-macos)
 to use `codex-nix` for both repos and `rebuild-dev` to test this editor in the local Home Manager build.
 

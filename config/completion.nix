@@ -37,6 +37,7 @@
           cmp.mapping(function(fallback)
             local snip = require("luasnip")
             if require("inline_agent").accept() then return end
+            if vim.g.local_trial and require("cursortab").accept() then return end
             if cmp.get_selected_entry() then
               cmp.confirm()
             elseif snip.expand_or_locally_jumpable() then
@@ -55,6 +56,7 @@
         "<S-Tab>" = ''
           cmp.mapping(function(fallback)
             local snip = require("luasnip")
+            if vim.g.local_trial and require("cursortab").partial_accept() then return end
             if snip.locally_jumpable(-1) then
               cmp.abort()
               snip.jump(-1)
@@ -74,6 +76,7 @@
           cmp.mapping(function()
             cmp.abort()
             require("inline_agent").cancel()
+            if vim.g.local_trial then require("local_trial").dismiss() end
             if vim.g.loaded_copilot then vim.fn["copilot#Dismiss"]() end
           end, { "i" })
         '';

@@ -24,6 +24,10 @@ local function snapshot()
     pos = api.nvim_win_get_cursor(0), mode = vim.fn.mode() }
 end
 
+function M.has_request()
+  return active ~= nil
+end
+
 function M.cancel()
   generation = generation + 1
   local req = active
@@ -83,6 +87,12 @@ local function rename(req, name)
 end
 
 local function prompt(req, instruction)
+  -- Qwen can echo the surrounding file when replacing a small selection.
+  -- Give it only the editable fragment and the user's instruction.
+  if req.provider == "Qwen" and req.kind == "rewrite" then
+    return vim.bo.filetype .. " target:\n" .. edit.text(req.range) .. "\nInstruction: " .. instruction
+      .. "\nOutput only the replacement fragment."
+  end
   local row, col = unpack(req.pos)
   req.first = math.max(0, row - 21)
   local lines = api.nvim_buf_get_lines(0, req.first, row + 10, false)
@@ -148,7 +158,16 @@ end
 function M.request(kind, range, instruction, automatic)
   M.cancel()
   local provider = vim.env.NVIM_AGENT
-  if (provider ~= "codex" and provider ~= "claude") or vim.fn.executable(provider) == 0 then
+  if vim.g.local_trial then
+    local trial = require("local_trial")
+    provider = trial.provider()
+    if (kind == "next" or kind == "inline") and (automatic or provider == "Qwen") then
+      return trial.trigger()
+    end
+    trial.dismiss()
+  end
+  if not (vim.g.local_trial and provider == "Qwen")
+      and ((provider ~= "codex" and provider ~= "claude") or vim.fn.executable(provider) == 0) then
     if automatic then
       auto, status = false, "Install the Codex CLI and check PATH"
       return vim.notify("Auto paused · :CodexStatus", vim.log.levels.WARN)
@@ -171,7 +190,9 @@ function M.request(kind, range, instruction, automatic)
   status = "waiting for " .. provider
   if not automatic then vim.notify("Asking " .. provider .. "…") end
   local done = vim.schedule_wrap(function(text, err) handle(req, text, err) end)
-  if provider == "codex" then
+  if provider == "Qwen" then
+    req.job = require("local_trial").request(kind, input, range and edit.text(range), done)
+  elseif provider == "codex" then
     codex.request(kind, input, done)
   else
     req.job = vim.system(claude, { stdin = input, text = true, timeout = 30000 }, function(result)
@@ -182,11 +203,20 @@ end
 
 function M.rewrite()
   M.cancel()
-  local range = edit.selection()
-  if not range then return vim.notify("Select characters or lines, not a block") end
-  vim.cmd("normal! " .. string.char(27))
+  local line = vim.fn.mode() == "n"
+  local range
+  if line then
+    local row = api.nvim_win_get_cursor(0)[1] - 1
+    range = { row, 0, row, #api.nvim_get_current_line() }
+  else
+    range = edit.selection()
+    if not range then return vim.notify("Select characters or lines, not a block") end
+    vim.cmd("normal! " .. string.char(27))
+  end
   local original = snapshot()
-  vim.ui.input({ prompt = "Rewrite selection: " }, function(value)
+  local label = line and "Rewrite line" or "Rewrite selection"
+  if vim.g.local_trial then label = label .. " (" .. require("local_trial").provider() .. ")" end
+  vim.ui.input({ prompt = label .. ": " }, function(value)
     if value and vim.trim(value) ~= "" and valid(original) then M.request("rewrite", range, value) end
   end)
 end
@@ -240,6 +270,7 @@ api.nvim_create_autocmd({ "BufLeave", "InsertLeave", "InsertEnter", "CursorMoved
 })
 
 api.nvim_create_user_command("CodexAuto", function(opts)
+  if vim.g.local_trial then return vim.notify("Use Space at for local predictions") end
   if opts.args ~= "off" and opts.args ~= "on" then return vim.notify("Use :CodexAuto on or :CodexAuto off") end
   if opts.args == "on" and vim.env.NVIM_AGENT ~= "codex" then
     return vim.notify("Choose Codex in Space ai first", vim.log.levels.WARN)

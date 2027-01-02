@@ -14,6 +14,7 @@ local function auto_state()
 end
 
 function M.toggle_auto()
+  if vim.g.local_trial then return require("cursortab").toggle() end
   local name, on = auto_state()
   if name == "Copilot" then
     vim.cmd(on and "Copilot disable" or "Copilot enable")
@@ -30,6 +31,7 @@ function M.toggle_ide()
 end
 
 function M.status()
+  if vim.g.local_trial then return require("cursortab").status() end
   local name, on = auto_state()
   local lines = {
     "Manual requests · " .. provider(),
@@ -103,6 +105,7 @@ local function entries(visual)
 end
 
 local function open()
+  if vim.g.local_trial then return require("local_trial").menu() end
   local actions = require("telescope.actions")
   local state = require("telescope.actions.state")
   local display = require("telescope.pickers.entry_display").create({

@@ -38,7 +38,9 @@
             default = nixvimLib.check.mkTestDerivationFromNixvimModule nixvimModule;
           };
 
-          packages = {
+          packages = pkgs.lib.optionalAttrs (system == "aarch64-darwin") {
+            trial = nvim.extend ./experiment;
+          } // {
             copilot = nvim.extend ./config/copilot.nix;
             # Lets you run `nix run .` to start nixvim
             default = nvim.overrideAttrs(oldAttrs: {
