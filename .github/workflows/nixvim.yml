@@ -45,7 +45,12 @@ jobs:
         run: |
           nix --version
           nix eval --impure --expr builtins.currentSystem
-          nix build -L .#default
+          nix build -L .#default --no-link
+          if [[ "$(uname -sm)" == "Darwin arm64" ]]; then
+            test "$(nix eval --raw .#default.outPath)" = "$(nix eval --raw .#trial.outPath)"
+          fi
+      - name: Build the classic editor for CLI integration tests
+        run: nix build -L .#classic
       - name: Build the Copilot editor
         run: nix build -L .#copilot --out-link result-copilot
       - name: Check the native flake

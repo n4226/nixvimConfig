@@ -31,6 +31,14 @@
             };
           };
           nvim = nixvim'.makeNixvimWithModule nixvimModule;
+          appleSilicon = system == "aarch64-darwin";
+          localAI = nvim.extend ./experiment;
+          classic = nvim.overrideAttrs (old: {
+            meta = (old.meta or {}) // {
+              description = "A Nixvim editor";
+              license = "MIT";
+            };
+          });
         in
         {
           checks = {
@@ -38,18 +46,13 @@
             default = nixvimLib.check.mkTestDerivationFromNixvimModule nixvimModule;
           };
 
-          packages = pkgs.lib.optionalAttrs (system == "aarch64-darwin") {
-            trial = nvim.extend ./experiment;
-          } // {
+          packages = {
+            default = if appleSilicon then localAI else classic;
+            inherit classic;
             copilot = nvim.extend ./config/copilot.nix;
-            # Lets you run `nix run .` to start nixvim
-            default = nvim.overrideAttrs(oldAttrs: {
-		meta = oldAttrs.meta or {} // {
-			description = "a nix vim wrapper";
-			license = "MIT";
-		};
-		});
-	  };
+          } // pkgs.lib.optionalAttrs appleSilicon {
+            trial = localAI; # Keep existing launch commands working.
+          };
         };
     };
 }

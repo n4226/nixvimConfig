@@ -8,11 +8,11 @@ In Neovim, press `gf` on a link to follow it and `gb` to come back.
 
 ## Unreleased
 
-**Try local autocomplete and error fixes on Apple Silicon**
+**Local AI is the default on Apple Silicon**
 
-Run `nix run .#trial -- .` to open the project in Oil, then open a Python file. Pause after typing `return ` in an addition function and press Tab. The [trial](MANUAL.md#local-ai-trial) bundles Sweep and uses cached Qwen for fixes, edits and rename suggestions.
+Run `nix run . -- .` or reopen `vim` or `nvim` after activating the paired Home Manager update. Pause after typing `return ` in an addition function and press Tab. [Local AI](MANUAL.md#local-ai-on-apple-silicon) bundles Sweep and uses cached Qwen through MLX for fixes, edits and rename suggestions. The old `#trial` alias still works. Use `#classic` for the previous standalone default. Intel Macs and Linux keep their defaults.
 
-| Mode | Trial shortcuts |
+| Mode | Apple Silicon shortcuts |
 | --- | --- |
 | Normal / Visual | `Space ai` shows the active provider. `Space ae` edits the current line or selection. |
 | Normal / Visual | `Space ac` toggles Codex for manual requests in all buffers. Each session starts local. Automatic predictions stay local. |

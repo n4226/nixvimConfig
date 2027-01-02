@@ -64,17 +64,18 @@ For the right project working directory, start in your project and use the absol
 
 | Goal | Command from this checkout | Credentials |
 | --- | --- | --- |
-| Local completion | `nix run . -- .` | None for completion |
-| Automatic Codex predictions | `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run . -- .` | Codex CLI signed in with ChatGPT |
+| Default | `nix run . -- .` | [Local AI on Apple Silicon](#local-ai-on-apple-silicon), classic elsewhere |
+| Local completion without model servers | `nix run .#classic -- .` | None for completion |
+| Automatic Codex predictions | `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#classic -- .` | Codex CLI signed in with ChatGPT |
 | Automatic Copilot suggestions | `nix run .#copilot -- .` | GitHub Copilot access and `:Copilot setup` |
-| Local completion plus explicit Codex requests | `NVIM_AGENT=codex nix run . -- .` | Signed-in Codex CLI on PATH |
-| Local completion plus explicit Claude requests | `NVIM_AGENT=claude nix run . -- .` | Signed-in Claude Code CLI on PATH |
+| Local completion plus explicit Codex requests | `NVIM_AGENT=codex nix run .#classic -- .` | Signed-in Codex CLI on PATH |
+| Local completion plus explicit Claude requests | `NVIM_AGENT=claude nix run .#classic -- .` | Signed-in Claude Code CLI on PATH |
 | Copilot typing and Codex next edits | `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#copilot -- .` | Both accounts signed in |
 | Automatic suggestions plus explicit requests | `NVIM_AGENT=codex nix run .#copilot -- .` | Both providers. Substitute `claude` if preferred. |
 
-**Privacy.** The default package omits Copilot. Unset `NVIM_AGENT` to disable both CLI shortcuts.
+**Privacy.** The default package omits Copilot. In the classic package, unset `NVIM_AGENT` to disable both CLI shortcuts.
 Both automatic options can send [nearby text](#what-leaves-the-editor) while you type. Manual shortcuts send text on request.
-Choose the default package without an agent for files that must stay local. Signing into one provider does not grant access to another.
+Choose `#classic` without an agent for files that must stay local. Signing into one provider does not grant access to another.
 
 **First minute.** Open a Python file. Type `city = "Boston"`, then start a new line with `city.upp`.
 Highlight `upper` with `Ctrl-n`, read its documentation, then press `Tab`.
@@ -104,11 +105,11 @@ Check the definition and use before saving with `:w`. All these steps work with 
 
 ## AI and tmux
 
-### Local AI trial
+### Local AI on Apple Silicon
 
-On Apple Silicon run `nix run .#trial -- example.py` from this checkout. From a project directory use `nix run ~/code/nixvimConfig#trial -- .`. This separate Neovim 0.12 package starts two loopback servers per editor. Allow a few seconds for warmup and close the editor to release memory. The installed editor still uses the regular settings below.
+After activating the paired Home Manager update, reopen `vim` or `nvim`. From this checkout run `nix run . -- example.py`. The old `#trial` command remains an alias. Neovim 0.12 starts a local Sweep server and, when MLX is installed, a Qwen server per editor. Allow a few seconds for warmup. Close the editor to release memory or use `nix run .#classic -- .` to skip both servers.
 
-| Keys | Trial behavior |
+| Keys | Local AI behavior |
 | --- | --- |
 | `Space ai` | Open five actions. The title shows Local or Codex. |
 | `Space ae` | Describe an edit to the current line in Normal mode or the selected text in Visual mode. |
@@ -121,24 +122,24 @@ On Apple Silicon run `nix run .#trial -- example.py` from this checkout. From a 
 | `Ctrl-e` in Normal or Insert | Dismiss a suggestion or cancel a pending request. In Normal mode it scrolls down when idle. |
 | `Space aa` / `Space ax` | Apply a manual preview / dismiss a preview or CursorTab suggestion. Tab also applies a fix. |
 
-CursorTab uses Sweep 1.5B through llama.cpp. The trial downloads its weights on first build. For local fixes, rewrites and renames, install `mlx_lm.server` on PATH and cache `mlx-community/Qwen3-Coder-30B-A3B-Instruct-4bit` before launch. MLX runs offline. If unavailable, use `Space ca`. There is no automatic cloud fallback. For example, on `print(42)` press `Space ae` and enter “Print 17 instead”. Review the preview and press Tab. Local rewrites send Qwen only the filetype, target and instruction.
+CursorTab uses Sweep 1.5B through llama.cpp. The first build downloads its weights automatically. For local fixes, rewrites and renames, install `mlx_lm.server` on PATH and cache `mlx-community/Qwen3-Coder-30B-A3B-Instruct-4bit` before launch. MLX runs offline. If unavailable, use `Space ca`. There is no automatic cloud fallback. For example, on `print(42)` press `Space ae` and enter “Print 17 instead”. Review the preview and press Tab. Local rewrites send Qwen only the filetype, target and instruction.
 
-Each trial starts local, even with `NVIM_AGENT=codex`. Press `Space ac` once for Codex and again to return to local. While Codex is selected, edits, fixes, rename suggestions and explicitly requested predictions send [nearby code](#what-leaves-the-editor) through the signed-in Codex CLI. Automatic suggestions always use local Sweep. `Space at` controls CursorTab independently. `Space as` shows its status.
+Each session starts local, even with `NVIM_AGENT=codex`. Press `Space ac` once for Codex and again to return to local. While Codex is selected, edits, fixes, rename suggestions and explicitly requested predictions send [nearby code](#what-leaves-the-editor) through the signed-in Codex CLI. Automatic suggestions always use local Sweep. `Space at` controls CursorTab independently. `Space as` shows its status.
 
-Run `nix build .#trial` and `uv run --with pynvim python tests/trial.py ./result/bin/nvim` to test the real models with synthetic Python code.
+Run `nix build .#default` and `uv run --with pynvim python tests/trial.py ./result/bin/nvim` to test the real models with synthetic Python code.
 
-### Regular packages
+### Classic and Copilot packages
 
 The Copilot package uses Copilot while typing and can ask Codex for related edits after Esc. Keep project planning, chat, cross-file edits and test runs in the separate agent pane. You can leave `NVIM_AGENT` unset and still use Copilot and the tmux shortcut.
 
 ### Intelligence
 
-Press **Space ai** to open the Telescope picker, or run `:Intelligence`. Search by action, shortcut, provider or command. Use `Ctrl-n` / `Ctrl-p` to move and `Enter` to run the highlighted action. Dimmed keys show how to perform an action from the appropriate mode. Press `Ctrl-c` to close the picker.
+For the [Apple Silicon default](#local-ai-on-apple-silicon), use the compact menu above. In classic and Copilot, press **Space ai** to open the Telescope picker, or run `:Intelligence`. Search by action, shortcut, provider or command. Use `Ctrl-n` / `Ctrl-p` to move and `Enter` to run the highlighted action. Dimmed keys show how to perform an action from the appropriate mode. Press `Ctrl-c` to close the picker.
 
 | Mode | Key | Action |
 | --- | --- | --- |
 | Normal / Visual | `Space ai` | Search AI settings, actions and shortcuts. Select text first to run **Rewrite selected text** from the picker. |
-| Normal | `Space at` | Toggle automatic predictions. The default package uses Codex and the Copilot package uses Copilot. |
+| Normal | `Space at` | Toggle automatic predictions. The classic package uses Codex and the Copilot package uses Copilot. |
 | Normal | `Space ad` | Toggle [Codex IDE sharing](#codex-ide-context) for this Nixvim session. Use `/ide` in the Codex pane too. |
 | Normal | `Space as` | Show the manual provider, prediction state, shared directory, buffer setting and Codex timings. |
 
@@ -150,11 +151,11 @@ Press **Space ai** to open the Telescope picker, or run `:Intelligence`. Search 
 
 ### Automatic inline completion
 
-For a Codex subscription, start with the default package. Install an up-to-date [Codex CLI](https://developers.openai.com/codex/cli/) with app-server support.
-Run `codex login`, choose **Sign in with ChatGPT** and check `codex login status` in the same shell. Run the default package from this checkout.
+For a Codex subscription, start with the classic package. Install an up-to-date [Codex CLI](https://developers.openai.com/codex/cli/) with app-server support.
+Run `codex login`, choose **Sign in with ChatGPT** and check `codex login status` in the same shell. Run the classic package from this checkout.
 
 ```sh
-NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run . -- .
+NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#classic -- .
 ```
 
 1. Open a named Python or Swift file. Type a partial expression such as `total = ` after defining `prices`. Pause for at least 300 ms. If the menu or a snippet is active, it takes priority. Use `Ctrl-x Ctrl-a` to request an explicit suggestion.
@@ -169,7 +170,7 @@ NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run . -- .
 | `:CodexStatus` | Show auto state, pending work or failure, and last and median response times across up to 20 completed Codex requests. |
 | `:lua vim.b.codex_disable = true` | Skip future automatic requests in this buffer. Use `nil` to remove the override. Use `:CodexAuto off` to cancel work already in flight. |
 
-This is an experimental, prompt-based predictor. Automatic requests only run in editable, named Python and Swift buffers. The 300 ms typing pause applies only to the default package.
+This is an experimental, prompt-based predictor. Automatic requests only run in editable, named Python and Swift buffers. The 300 ms typing pause applies only to the classic package.
 The editor skips binary buffers and filenames starting with `.env`. These checks cannot identify all sensitive content.
 There is a rolling limit of eight automatic attempts per minute across the editor. Canceled requests can still count toward your subscription allowance. Explicit requests bypass the local cap.
 
@@ -199,8 +200,8 @@ For example, select `print(total)` with `V`, press `Space ae` and enter **Format
 
 Copilot runs automatically for [these filetypes](config/copilot.nix), including C#, Swift, Python, JavaScript, TypeScript, Go, Rust, Nix and Fish. Markdown, plain text, Git commits and `.env*` files are excluded from automatic suggestions. Local completion remains available.
 
-The paired Home Manager launchers enable Codex next edits by default. In Python or Swift, calculate `total = sum(prices)`, press Esc and pause for 1.1 seconds. Codex might suggest changing `print(prices)` to `print(total)`. [Review the change](#reviewing-edits) with Tab or reject with `Space ax`. Use `Space at` for Copilot and `:CodexAuto off` for Codex next edits. Disabling Copilot leaves automatic typing predictions off.
-The default package can also show faint text from the local completion menu. The Copilot variant turns off that local preview to avoid drawing it over the model prediction.
+Home Manager enables Codex next edits by default on Linux and Intel Macs. In Python or Swift, calculate `total = sum(prices)`, press Esc and pause for 1.1 seconds. Codex might suggest changing `print(prices)` to `print(total)`. [Review the change](#reviewing-edits) with Tab or reject with `Space ax`. Use `Space at` for Copilot and `:CodexAuto off` for Codex next edits. Disabling Copilot leaves automatic typing predictions off.
+The classic package can also show faint text from the local completion menu. The Copilot variant turns off that local preview to avoid drawing it over the model prediction.
 
 | Insert key | What it does in the Copilot package |
 | --- | --- |
@@ -286,7 +287,7 @@ Sidekick and llama.vim are not installed. [Back to keybindings](#keybindings)
 
 In Insert or Select mode, **the first matching action wins**.
 
-1. Insert a valid [Codex or Claude preview](#codex-and-claude).
+1. Insert a valid [Codex or Claude preview](#codex-and-claude). Otherwise accept a visible CursorTab suggestion on Apple Silicon.
 2. Confirm an explicitly selected completion menu item.
 3. Expand a matching LuaSnip trigger or jump to the next field of the active snippet.
 4. Accept a visible Copilot prediction in the [optional package](#github-copilot).
@@ -704,12 +705,13 @@ For example, compare `:verbose nmap <C-p>` in a Python file and an Oil buffer.
 
 ## Checks
 
-The [GitHub Actions workflow](.github/workflows/nixvim.yml) builds both packages on macOS and Linux and runs the tests below with Swift. From the checkout, with Nix flakes enabled, run the checks relevant to your change.
+The [GitHub Actions workflow](.github/workflows/nixvim.yml) builds the default, classic and Copilot packages on macOS and Linux and runs the tests below with Swift. From the checkout, with Nix flakes enabled, run the checks relevant to your change.
 
 ```sh
 python3 tests/manual.py
 nix flake check
-nix build .#default
+nix build .#default --no-link
+nix build .#classic
 nix build .#copilot --out-link result-copilot
 uv run --with pynvim python tests/editor.py ./result/bin/nvim --swift
 uv run --with pynvim python tests/editor.py ./result-copilot/bin/nvim --copilot

@@ -37,22 +37,24 @@ On macOS, using `Alt--` for the previous buffer, `Cmd-Shift-h/j/k/l` for splits 
 
 ## Intelligence
 
-Press **Space ai** in Normal or Visual mode. Type `provider` to choose Codex or Claude for this session, or search for an action such as `rewrite`. Press **Enter** to run it. Dimmed shortcuts are reminders for use while editing.
+On Apple Silicon, `nix run . -- .` and paired Home Manager launches start with [local AI](MANUAL.md#local-ai-on-apple-silicon). Press **Space ai** to see the active provider, **Space ae** to edit the current line or selection, and **Space ac** to toggle Codex for manual requests. Automatic suggestions stay local.
+
+In the classic and Copilot packages, press **Space ai** in Normal or Visual mode. Type `provider` to choose Codex or Claude for this session, or search for an action such as `rewrite`. Press **Enter** to run it. Dimmed shortcuts are reminders for use while editing.
 
 **Space at** toggles automatic predictions, **Space ad** toggles Codex IDE sharing and **Space as** shows status. See [Intelligence](MANUAL.md#intelligence) for details.
 
 ## Try Copilot with Codex next edits
 
-In the paired Home Manager build open `nvim`. From this checkout run `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#copilot -- .`. Sign in with `:Copilot setup` and check `:Copilot status` in a code file. Pause while typing in C#, Swift, Rust, Python, TypeScript or another [enabled language](config/copilot.nix). **Tab** accepts and **Ctrl-e** dismisses. **Space at** toggles Copilot.
+From this checkout run `NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#copilot -- .`. Sign in with `:Copilot setup` and check `:Copilot status` in a code file. Pause while typing in C#, Swift, Rust, Python, TypeScript or another [enabled language](config/copilot.nix). **Tab** accepts and **Ctrl-e** dismisses. **Space at** toggles Copilot.
 
 With Codex signed in, press Esc after editing Python or Swift and pause for a [related edit](MANUAL.md#reviewing-edits). Use `:CodexAuto off` to stop these separately. Both providers can receive code context.
 
 ## Try Codex predictions
 
-Install the [Codex CLI](https://developers.openai.com/codex/cli/), run `codex login` and sign in with ChatGPT. From this checkout, run the default package with both switches to opt into automatic requests.
+Install the [Codex CLI](https://developers.openai.com/codex/cli/), run `codex login` and sign in with ChatGPT. From this checkout, run the classic package with both switches to opt into automatic requests.
 
 ```sh
-NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run . -- .
+NVIM_AGENT=codex NVIM_CODEX_AUTO=1 nix run .#classic -- .
 ```
 
 Pause while typing Python or Swift for an inline prediction. **Tab** accepts and **Ctrl-e** dismisses.
@@ -66,8 +68,6 @@ Run `:CodexStatus` for timings or `:CodexAuto off` to stop. Read [what leaves th
 
 ## Launch options
 
-On Apple Silicon, try [local predictions and fixes](MANUAL.md#local-ai-trial) with `nix run .#trial -- .`. Use `Space ae` to edit a line or selection and `Space ac` to switch manual requests between local and Codex. The installed editor stays unchanged.
-
 On a Mac with both checkouts, [set up paired development](https://github.com/n4226/home-manager-config/blob/main/MANUAL.md#develop-both-repos-on-macos)
 to use `codex-nix` for both repos and `rebuild-dev` to test this editor in the local Home Manager build.
 
@@ -75,10 +75,11 @@ From this config checkout, choose one of the following.
 
 | Run | Behavior |
 | --- | --- |
-| `nix run . -- .` | Local language servers, snippets, paths and buffer words. No AI account required. |
-| `NVIM_AGENT=codex nix run . -- .` | Explicit Codex requests. Use `:CodexAuto on` to enable automatic predictions for this session. |
-| `NVIM_AGENT=claude nix run . -- .` | Explicit Claude Code requests. |
+| `nix run . -- .` | Local AI on Apple Silicon. Classic on Intel Macs and Linux. |
+| `nix run .#classic -- .` | Local language servers, snippets, paths and buffer words. No AI account required. |
+| `NVIM_AGENT=codex nix run .#classic -- .` | Explicit Codex requests. Use `:CodexAuto on` to enable automatic predictions for this session. |
+| `NVIM_AGENT=claude nix run .#classic -- .` | Explicit Claude Code requests. |
 | `nix run .#copilot -- .` | Automatic GitHub Copilot suggestions. Run `:Copilot setup` once. |
 
-Both packages support [manual requests](MANUAL.md#codex-and-claude). Both support automatic Codex next edits. The Copilot package reserves automatic typing suggestions for Copilot.
+The classic and Copilot packages support [manual requests](MANUAL.md#codex-and-claude). Both support automatic Codex next edits. The Copilot package reserves automatic typing suggestions for Copilot.
 Use **Space sk** to look up shortcuts. See the [maintenance checklist](MANUAL.md#updating-this-manual) when changing the config.
